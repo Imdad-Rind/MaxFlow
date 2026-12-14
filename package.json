@@ -17,7 +17,8 @@
     "prisma": "prisma",
     "graphql-codegen": "graphql-codegen",
     "vite": "vite",
-    "typecheck": "react-router typegen && tsc --noEmit"
+    "typecheck": "react-router typegen && tsc --noEmit",
+    "test": "node --test \"app/**/*.test.ts\""
   },
   "type": "module",
   "engines": {
@@ -69,7 +70,8 @@
   ],
   "overrides": {
     "p-map": "^4.0.0",
-    "qs": "^6.16.0"
+    "qs": "^6.16.0",
+    "rollup": "npm:@rollup/wasm-node@^4.60.0"
   },
   "resolutions": {
     "qs": "^6.16.0"

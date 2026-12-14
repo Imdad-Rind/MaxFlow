@@ -1,0 +1,156 @@
+// Pure MaxFlow helpers: phone numbers, reply intents, quiet hours and message texts.
+// No imports, so `node --test` can run app/cod.test.ts directly.
+
+export type Lang = "en" | "ur" | "roman";
+export type Intent = "yes" | "no" | "stop" | "start" | "unknown";
+
+// Shopify phone -> WhatsApp number in international digits (923001234567).
+// shortcut: local numbers are assumed Pakistani; add a store country setting when selling outside Pakistan.
+export function waPhone(raw?: string | null): string | null {
+  let d = (raw ?? "").replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0") && d.length === 11) d = "92" + d.slice(1); // 03001234567
+  if (d.startsWith("3") && d.length === 10) d = "92" + d; // 3001234567
+  return d.length >= 11 && d.length <= 15 ? d : null;
+}
+
+export function isCod(gateways: string[] = []) {
+  return gateways.some((g) => /cash on delivery|\bcod\b/i.test(g));
+}
+
+// Starter plan limits (docs section 16). Other plans raise these later.
+export const STARTER = { name: "Starter", cartsPerMonth: 100, broadcastRecipients: 250, cartDelayMinutes: 60 } as const;
+
+// First moment of the current month in Pakistan time (UTC+5), as a UTC Date.
+export function monthStart(now = new Date()) {
+  const pk = new Date(now.getTime() + 5 * 3_600_000);
+  return new Date(Date.UTC(pk.getUTCFullYear(), pk.getUTCMonth(), 1) - 5 * 3_600_000);
+}
+
+// Shopify cart permalink that rebuilds the cart: https://{shop}/cart/{variant}:{qty},...
+export function cartLink(shop: string, items: { variant_id?: number | null; quantity?: number | null }[] = []) {
+  const parts = items.filter((i) => i.variant_id).map((i) => `${i.variant_id}:${i.quantity || 1}`);
+  return parts.length ? `https://${shop}/cart/${parts.join(",")}` : `https://${shop}/cart`;
+}
+
+// Asia/Karachi is UTC+5 all year (no daylight saving).
+export function isQuiet(date: Date, start: number, end: number) {
+  const h = (date.getUTCHours() + 5) % 24;
+  if (start === end) return false;
+  return start < end ? h >= start && h < end : h >= start || h < end;
+}
+
+const YES = new Set(["1", "yes", "y", "ok", "okay", "confirm", "confirmed", "haan", "han", "haa", "ha", "hn", "ji", "jee", "jii", "theek", "thik", "sahi", "ہاں", "ہا", "جی", "ٹھیک", "درست"]);
+const NO = new Set(["2", "no", "n", "cancel", "cancelled", "nahi", "nahin", "nai", "nhi", "nahe", "mat", "نہیں", "نہ", "منسوخ", "کینسل"]);
+
+export function intent(text: string): Intent {
+  const words = text
+    .toLowerCase()
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6f0)) // Urdu digits
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)) // Arabic digits
+    .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words[0] === "stop" || words[0] === "unsubscribe") return "stop";
+  if (words[0] === "start") return "start";
+  const yes = words.some((w) => YES.has(w));
+  const no = words.some((w) => NO.has(w));
+  return yes === no ? "unknown" : yes ? "yes" : "no";
+}
+
+const TEXT = {
+  ask: {
+    en: "Hi {customer}, thank you for your order {order} ({total}) from {store}.\n\nPlease confirm your Cash on Delivery order:\nReply *1* to CONFIRM\nReply *2* to CANCEL\n\nReply STOP to stop these messages.",
+    roman: "Assalam o Alaikum {customer}! {store} se aap ka order {order} ({total}) mil gaya hai.\n\nApna Cash on Delivery order confirm karein:\n*1* likhein = Confirm\n*2* likhein = Cancel\n\nYe messages band karne ke liye STOP likhein.",
+    ur: "السلام علیکم {customer}! {store} سے آپ کا آرڈر {order} ({total}) موصول ہو گیا ہے۔\n\nاپنے کیش آن ڈیلیوری آرڈر کی تصدیق کریں:\nتصدیق کے لیے *1* لکھیں\nمنسوخ کرنے کے لیے *2* لکھیں\n\nیہ پیغامات بند کرنے کے لیے STOP لکھیں۔",
+  },
+  reminder: {
+    en: "Reminder: your order {order} ({total}) from {store} is waiting for confirmation.\nReply *1* to CONFIRM or *2* to CANCEL.",
+    roman: "Yaad-dehani: {store} se aap ka order {order} ({total}) confirmation ka intezar kar raha hai.\nConfirm ke liye *1*, cancel ke liye *2* likhein.",
+    ur: "یاد دہانی: {store} سے آپ کا آرڈر {order} ({total}) تصدیق کا منتظر ہے۔\nتصدیق کے لیے *1* اور منسوخی کے لیے *2* لکھیں۔",
+  },
+  confirmed: {
+    en: "Thank you! Your order {order} is confirmed. We'll send tracking details once it ships.",
+    roman: "Shukriya! Aap ka order {order} confirm ho gaya hai. Ship hone par tracking details bhej di jayengi.",
+    ur: "شکریہ! آپ کا آرڈر {order} کنفرم ہو گیا ہے۔ روانگی پر ٹریکنگ کی تفصیلات بھیج دی جائیں گی۔",
+  },
+  cancelled: {
+    en: "Your order {order} has been cancelled. If this was a mistake, please message us.",
+    roman: "Aap ka order {order} cancel kar diya gaya hai. Agar ye ghalti se hua hai to humein message karein.",
+    ur: "آپ کا آرڈر {order} منسوخ کر دیا گیا ہے۔ اگر یہ غلطی سے ہوا ہے تو ہمیں پیغام بھیجیں۔",
+  },
+  expired: {
+    en: "We didn't hear back, so order {order} has been cancelled. Message us if you still want it.",
+    roman: "Aap ka jawab nahi mila, is liye order {order} cancel kar diya gaya hai. Agar order chahiye to humein message karein.",
+    ur: "آپ کا جواب نہیں ملا، اس لیے آرڈر {order} منسوخ کر دیا گیا ہے۔ اگر آرڈر چاہیے تو ہمیں پیغام بھیجیں۔",
+  },
+  unclear: {
+    en: "Sorry, we didn't understand. For order {order}, reply *1* to CONFIRM or *2* to CANCEL.",
+    roman: "Maazrat, samajh nahi aaya. Order {order} ke liye *1* (Confirm) ya *2* (Cancel) likhein.",
+    ur: "معذرت، بات سمجھ نہیں آئی۔ آرڈر {order} کے لیے *1* (تصدیق) یا *2* (منسوخ) لکھیں۔",
+  },
+  review: {
+    en: "Thanks, a team member from {store} will contact you about order {order} shortly.",
+    roman: "Shukriya, {store} ki team order {order} ke baare mein jald aap se rabta karegi.",
+    ur: "شکریہ، {store} کی ٹیم آرڈر {order} کے بارے میں جلد آپ سے رابطہ کرے گی۔",
+  },
+  voice: {
+    en: "We can't listen to voice notes yet. For order {order}, please type *1* to CONFIRM or *2* to CANCEL.",
+    roman: "Hum abhi voice notes nahi sun sakte. Order {order} ke liye *1* (Confirm) ya *2* (Cancel) type karein.",
+    ur: "ہم ابھی وائس نوٹ نہیں سن سکتے۔ آرڈر {order} کے لیے *1* (تصدیق) یا *2* (منسوخ) ٹائپ کریں۔",
+  },
+  received: {
+    en: "Hi {customer}, thank you for your order {order} ({total}) from {store}! We'll message you when it ships.\n\nReply STOP to stop these messages.",
+    roman: "Assalam o Alaikum {customer}! {store} se aap ka order {order} ({total}) mil gaya hai. Ship hone par hum aap ko message karenge.\n\nMessages band karne ke liye STOP likhein.",
+    ur: "السلام علیکم {customer}! {store} سے آپ کا آرڈر {order} ({total}) موصول ہو گیا ہے۔ روانگی پر ہم آپ کو پیغام بھیجیں گے۔\n\nپیغامات بند کرنے کے لیے STOP لکھیں۔",
+  },
+  shipped: {
+    en: "Good news! Your order {order} from {store} has shipped.{tracking}",
+    roman: "Khushkhabri! {store} se aap ka order {order} ship ho gaya hai.{tracking}",
+    ur: "خوشخبری! {store} سے آپ کا آرڈر {order} روانہ کر دیا گیا ہے۔{tracking}",
+  },
+  outForDelivery: {
+    en: "Your order {order} from {store} is out for delivery today. Please keep {total} ready if paying cash.",
+    roman: "{store} se aap ka order {order} aaj delivery ke liye nikal chuka hai. Cash payment ke liye {total} tayyar rakhein.",
+    ur: "{store} سے آپ کا آرڈر {order} آج ڈیلیوری کے لیے روانہ ہو چکا ہے۔ نقد ادائیگی کے لیے {total} تیار رکھیں۔",
+  },
+  delivered: {
+    en: "Your order {order} from {store} has been delivered. Thank you for shopping with us!",
+    roman: "{store} se aap ka order {order} deliver ho gaya hai. Hum se khareedari ka shukriya!",
+    ur: "{store} سے آپ کا آرڈر {order} پہنچا دیا گیا ہے۔ ہم سے خریداری کا شکریہ!",
+  },
+  attempted: {
+    en: "The courier tried to deliver your order {order} from {store} but couldn't reach you. Please reply here so we can arrange delivery.",
+    roman: "Courier ne {store} ka order {order} deliver karne ki koshish ki lekin aap se rabta nahi ho saka. Delivery ke liye yahan jawab dein.",
+    ur: "کوریئر نے {store} کا آرڈر {order} پہنچانے کی کوشش کی لیکن آپ سے رابطہ نہیں ہو سکا۔ ڈیلیوری کے لیے یہاں جواب دیں۔",
+  },
+  cart: {
+    en: "Hi {customer}, you left items in your cart at {store} ({total}). Complete your order here:\n{url}\n\nReply STOP to stop these messages.",
+    roman: "Assalam o Alaikum {customer}! {store} par aap ki cart ({total}) abhi baqi hai. Order yahan mukammal karein:\n{url}\n\nMessages band karne ke liye STOP likhein.",
+    ur: "السلام علیکم {customer}! {store} پر آپ کی کارٹ ({total}) ابھی باقی ہے۔ آرڈر یہاں مکمل کریں:\n{url}\n\nپیغامات بند کرنے کے لیے STOP لکھیں۔",
+  },
+  stopFooter: {
+    en: "\n\nReply STOP to stop these messages.",
+    roman: "\n\nMessages band karne ke liye STOP likhein.",
+    ur: "\n\nپیغامات بند کرنے کے لیے STOP لکھیں۔",
+  },
+  stopped: {
+    en: "You won't receive more messages from {store}. Reply START to subscribe again.",
+    roman: "Ab aap ko {store} se mazeed messages nahi aayenge. Dobara shuru karne ke liye START likhein.",
+    ur: "اب آپ کو {store} سے مزید پیغامات نہیں آئیں گے۔ دوبارہ شروع کرنے کے لیے START لکھیں۔",
+  },
+  started: {
+    en: "You're subscribed to messages from {store} again.",
+    roman: "Aap ko {store} se dobara messages milenge.",
+    ur: "آپ کو {store} سے دوبارہ پیغامات ملیں گے۔",
+  },
+} satisfies Record<string, Record<Lang, string>>;
+
+export type MessageKey = keyof typeof TEXT;
+
+export function fill(lang: string, key: MessageKey, vars: Record<string, string | null | undefined>) {
+  const tpl = TEXT[key][(lang in TEXT[key] ? lang : "en") as Lang];
+  return tpl
+    .replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? "")
+    .replace(/ +([,!])/g, "$1"); // "Hi , thanks" -> "Hi, thanks" when the name is missing
+}

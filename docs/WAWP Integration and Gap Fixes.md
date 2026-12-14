@@ -45,7 +45,7 @@ The engine is WEBJS (WhatsApp Web). WAWP takes no responsibility for bans and gi
 - **Transactional first:** Starter sends only to customers who placed an order or opted in. Broadcasts go only to opted-in customers and are spread across days to stay under the daily cap.
 - **Human-like sending:** WAWP's safety delay, typing indicator before replies, low concurrency (1–2 per number).
 - **STOP and quiet hours** enforced before every send.
-- **Health alerts:** on `session.status` leaving WORKING, MaxFlow shows a banner in the app, emails the merchant, and pauses that number's queue so no order message is lost. Messages resume when the merchant reconnects.
+- **Health alerts:** when the session isn't WORKING, MaxFlow shows a banner in the app and pauses that store's queue so no order message is lost. Messages resume when the merchant reconnects (built). Emailing the merchant is not built yet.
 - **Recommended plan path:** offer the official Cloud API connection to merchants with higher volume.
 
 ### 4. Speed limits
@@ -60,11 +60,11 @@ Voice notes arrive as `audio/ogg` with a temporary `media.url`.
 
 ### 6. Cost display
 
-QR sessions pay no Meta fees, so "Meta cost display" shows the merchant's WAWP usage instead: messages sent this month, delivered/read rates, and the number's daily cap. Merchants on Cloud API also see Meta charges.
+QR sessions pay no Meta fees, so the dashboard shows usage instead: messages sent and delivered this month, cart messages against the monthly cap. Merchants never see the gateway name.
 
 ### 7. One account for many merchants
 
-**Fix (pending WAWP):** all merchant numbers live under MaxFlow's WAWP account. Each merchant only sees their own numbers. Instance IDs and access tokens are stored encrypted and never sent to the browser.
+**Fix (built):** all merchant numbers live under MaxFlow's WAWP account. The account token is only in the server environment (`WAWP_ACCESS_TOKEN`); the server creates one session per store and stores its instance ID. Merchants connect by scanning a QR code in the app and never see WAWP, instance IDs or tokens. Uninstalling deletes the store's session. Still to confirm with WAWP: question 1 below.
 
 ## Questions for WAWP (ask WAWP)
 

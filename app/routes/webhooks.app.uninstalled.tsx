@@ -1,6 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
+import { deleteWhatsapp } from "../maxflow.server";
 
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { shop, session, topic } = await authenticate.webhook(request);
@@ -12,6 +13,10 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (session) {
     await db.session.deleteMany({ where: { shop } });
   }
+  // Stop sending and free the WhatsApp session; the store's data is deleted by the shop/redact webhook.
+  const s = await db.shop.findUnique({ where: { shop } });
+  if (s) await deleteWhatsapp(s);
+  await db.shop.updateMany({ where: { shop }, data: { wawpInstanceId: "", wawpWebhookUrl: "" } });
 
   return new Response();
 };

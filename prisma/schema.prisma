@@ -10,7 +10,7 @@ generator client {
 // See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
 datasource db {
   provider = "sqlite"
-  url      = "file:dev.sqlite"
+  url      = env("DATABASE_URL") // dev: file:dev.sqlite (next to this file); production: a file on a persistent volume
 }
 
 model Session {
@@ -31,4 +31,90 @@ model Session {
   emailVerified Boolean?  @default(false)
   refreshToken        String?
   refreshTokenExpires DateTime?
+}
+
+// MaxFlow settings, one row per store (Starter: 1 store, 1 WhatsApp number)
+model Shop {
+  shop           String  @id
+  storeName      String  @default("")
+  wawpInstanceId String  @default("") // created by MaxFlow under our WAWP account; merchants never see it
+  whatsappPhone  String  @default("") // the merchant's WhatsApp number, e.g. 923001234567
+  webhookSecret  String
+  wawpWebhookUrl String  @default("") // last URL registered with WAWP
+  language       String  @default("roman") // en | ur | roman
+  codEnabled     Boolean @default(true)
+  reminderHours  Int     @default(6)
+  expireHours    Int     @default(24)
+  autoCancel     Boolean @default(false)
+  quietStart     Int     @default(22) // hour of day, Asia/Karachi
+  quietEnd       Int     @default(9)
+  plan           String  @default("") // active Shopify subscription ("Starter"); "" = not paying, nothing is sent
+  broadcastAt    DateTime? // last broadcast; Starter allows one per calendar month
+  broadcastCount Int     @default(0)
+}
+
+// COD confirmation state machine, one row per Shopify order
+model CodOrder {
+  id        String    @id // Shopify order GID
+  shop      String
+  name      String // "#1001"
+  phone     String // 923001234567
+  customer  String
+  total     String
+  imageUrl  String?
+  state     String // PENDING | AWAITING | CONFIRMED | CANCELLED | NO_REPLY | REVIEW | FAILED
+  reminded  Boolean   @default(false)
+  unclear   Int       @default(0)
+  nextAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([shop, phone])
+  @@index([nextAt])
+}
+
+// Message log and outbox (status "queued" = waiting for the scheduler)
+model Message {
+  id        String   @id @default(cuid())
+  shop      String
+  phone     String
+  direction String // in | out
+  body      String
+  imageUrl  String?
+  orderId   String?
+  waId      String?  @unique // WhatsApp message id: dedupes webhook retries, matches acks
+  key       String?  @unique // idempotency key for Shopify webhook retries, e.g. "shipped:<order id>"
+  status    String // queued | sent | delivered | read | failed | received
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([shop, status])
+  @@index([shop, createdAt])
+}
+
+model OptOut {
+  shop      String
+  phone     String
+  createdAt DateTime @default(now())
+
+  @@id([shop, phone])
+}
+
+// Abandoned checkouts for cart recovery (Starter: one message per cart, monthly cap)
+model Cart {
+  token      String   @id // Shopify checkout token; orders carry it as checkout_token
+  shop       String
+  phone      String
+  customer   String   @default("")
+  customerId String? // Shopify customer GID, to check marketing consent before sending
+  smsConsent Boolean  @default(false) // ticked "text me with news and offers" at checkout
+  url        String
+  total      String
+  productId  String? // first product, for the image
+  state      String // WAITING | SENT | SKIPPED | ORDERED (bought before our message) | RECOVERED (bought after it)
+  sendAt     DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([shop, state, sendAt])
 }
