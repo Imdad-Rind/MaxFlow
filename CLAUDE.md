@@ -5,10 +5,11 @@
 WhatsApp automation for Shopify merchants in Pakistan (COD confirmation, order updates, cart recovery). Sold as a public Shopify app; all plans paid. MVP = Starter plan.
 
 - Product spec: `docs/MaxFlow WhatsApp Automation, COD, Marketing.md` (section 16 = plan tiers, takes priority).
-- WhatsApp gateway: WAWP (api.wawp.net). Gaps and how we cover them: `docs/WAWP Integration and Gap Fixes.md`.
-- MaxFlow owns the WAWP account (token in the `WAWP_ACCESS_TOKEN` env var, one session per store). Merchants must never see WAWP, instance IDs or tokens: they only scan a QR code. Say "WhatsApp" in all merchant-facing text.
+- WhatsApp gateway: our own Evolution API server (v2.3.8, `docker-compose.yml`), one instance per store, reached with `EVOLUTION_URL` and `EVOLUTION_API_KEY`. Merchants never see instance names or keys: they only scan a QR code. Say "WhatsApp" in all merchant-facing text; the only exception is the "powered by Evolution API" line its license requires.
+- Plan, gateway choice, hosting and capacity: `docs/Analysis, gateway and hosting plan.md`. The ban-risk and gap notes in `docs/WAWP Integration and Gap Fixes.md` still apply to any QR-linked gateway.
+- Premium shared inbox (not built): `docs/Chatwoot plan.md`.
 - Launch steps: `docs/Launch checklist.md`.
-- No separate backend: this React Router app's server routes handle Shopify OAuth, Shopify webhooks, WAWP calls and WAWP webhooks.
+- No separate backend: this React Router app's server routes handle Shopify OAuth, Shopify webhooks, gateway calls and gateway webhooks.
 
 ## How we code
 

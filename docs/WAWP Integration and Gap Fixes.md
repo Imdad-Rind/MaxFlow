@@ -1,5 +1,7 @@
 # WAWP Integration and Gap Fixes
 
+> **Superseded (Dec 15, 2026):** MaxFlow now runs its own Evolution API gateway instead of WAWP (see `Analysis, gateway and hosting plan.md`). The ban-risk, voice-note and speed sections below still apply to any QR-linked WhatsApp connection. The WAWP endpoints, quotas and questions no longer do.
+
 *Dec 14, 2026 · Based on api.wawp.net/en/docs · Items marked (ask WAWP) need a written answer before launch*
 
 MaxFlow runs on WAWP's top paid package (Growth: 20 numbers, €5 per extra number). All three MaxFlow plans are paid. This page lists each gap found in WAWP's API and how MaxFlow covers it for merchants.

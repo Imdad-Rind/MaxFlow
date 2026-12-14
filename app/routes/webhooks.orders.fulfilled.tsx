@@ -19,7 +19,7 @@ type OrderPayload = {
 export const action = async ({ request }: ActionFunctionArgs) => {
   const { shop, payload } = await authenticate.webhook(request);
   const s = await db.shop.findUnique({ where: { shop } });
-  if (!s?.wawpInstanceId || !s.plan) return new Response(); // not connected or not paying
+  if (!s?.waInstance || !s.plan) return new Response(); // not connected or not paying
 
   const o = payload as OrderPayload;
   const phone = waPhone(o.phone || o.shipping_address?.phone || o.billing_address?.phone || o.customer?.phone);

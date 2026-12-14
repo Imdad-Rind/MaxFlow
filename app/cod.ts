@@ -14,6 +14,37 @@ export function waPhone(raw?: string | null): string | null {
   return d.length >= 11 && d.length <= 15 ? d : null;
 }
 
+// Evolution API webhook events, reduced to what MaxFlow uses: a read receipt for one of our messages,
+// or a private message from a customer.
+type EvolutionEvent = {
+  event?: string;
+  data?: {
+    keyId?: string; // messages.update
+    fromMe?: boolean;
+    status?: string;
+    key?: { id?: string; fromMe?: boolean; remoteJid?: string; remoteJidAlt?: string }; // messages.upsert
+    message?: { conversation?: string; extendedTextMessage?: { text?: string }; audioMessage?: object } | null;
+  };
+};
+export type Inbound =
+  | { id: string; ack: "sent" | "delivered" | "read" }
+  | { id: string; phone: string; text: string; voice: boolean };
+const ACKS = { SERVER_ACK: "sent", DELIVERY_ACK: "delivered", READ: "read", PLAYED: "read" } as const;
+
+export function inbound(e: EvolutionEvent): Inbound | null {
+  const d = e?.data ?? {};
+  if (e?.event === "messages.update") {
+    const ack = ACKS[d.status as keyof typeof ACKS];
+    return d.fromMe && d.keyId && ack ? { id: d.keyId, ack } : null;
+  }
+  if (e?.event !== "messages.upsert" || d.key?.fromMe || !d.key?.id) return null;
+  // Evolution swaps WhatsApp privacy ids (@lid) for the phone number when it knows it. Groups and statuses are skipped.
+  const jid = [d.key.remoteJid, d.key.remoteJidAlt].find((j) => j?.endsWith("@s.whatsapp.net"));
+  if (!jid) return null;
+  const m = d.message ?? {};
+  return { id: d.key.id, phone: jid.split("@")[0].split(":")[0], text: m.conversation ?? m.extendedTextMessage?.text ?? "", voice: !!m.audioMessage };
+}
+
 export function isCod(gateways: string[] = []) {
   return gateways.some((g) => /cash on delivery|\bcod\b/i.test(g));
 }

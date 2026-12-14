@@ -37,10 +37,10 @@ model Session {
 model Shop {
   shop           String  @id
   storeName      String  @default("")
-  wawpInstanceId String  @default("") // created by MaxFlow under our WAWP account; merchants never see it
+  waInstance     String  @default("") // the store's instance on MaxFlow's WhatsApp gateway (Evolution API); merchants never see it
   whatsappPhone  String  @default("") // the merchant's WhatsApp number, e.g. 923001234567
   webhookSecret  String
-  wawpWebhookUrl String  @default("") // last URL registered with WAWP
+  waWebhookUrl   String  @default("") // last webhook URL registered with the gateway
   language       String  @default("roman") // en | ur | roman
   codEnabled     Boolean @default(true)
   reminderHours  Int     @default(6)

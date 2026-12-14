@@ -1,36 +1,96 @@
-# Shopify App Template - React Router
+# MaxFlow
 
-This is a template for building a [Shopify app](https://shopify.dev/docs/apps/getting-started) using [React Router](https://reactrouter.com/). It was forked from the [Shopify Remix app template](https://github.com/Shopify/shopify-app-template-remix) and converted to React Router.
+WhatsApp automation for Shopify stores in Pakistan: COD order confirmation, order and shipping updates, abandoned cart reminders and a monthly broadcast, in English, Roman Urdu and Urdu. It's an embedded Shopify app. Merchants connect their own WhatsApp number by scanning a QR code.
 
-Rather than cloning this repo, follow the [Quick Start steps](https://github.com/Shopify/shopify-app-template-react-router#quick-start).
+- **Product spec:** `docs/MaxFlow WhatsApp Automation, COD, Marketing.md` (section 16 = plan tiers)
+- **Plan, gateway choice, hosting and capacity:** `docs/Analysis, gateway and hosting plan.md`
+- **Going live:** `docs/Launch checklist.md`
+- **Premium shared inbox (not built yet):** `docs/Chatwoot plan.md`
 
-Visit the [`shopify.dev` documentation](https://shopify.dev/docs/api/shopify-app-react-router) for more details on the React Router app package.
+## How it works
 
-## Upgrading from Remix
+```
+Shopify (orders, fulfilments, checkouts) ──webhooks──► MaxFlow (this app)
+                                                         │  COD state machine, scheduler, message log
+                                                         ▼
+Customer's WhatsApp ◄────────────────────────────► Evolution API (our own WhatsApp gateway)
+```
 
-If you have an existing Remix app that you want to upgrade to React Router, please follow the [upgrade guide](https://github.com/Shopify/shopify-app-template-react-router/wiki/Upgrading-from-Remix). Otherwise, please follow the quick start guide below.
+- **This React Router app is the whole backend.** It handles Shopify sign-in and webhooks, the merchant dashboard, gateway calls and gateway webhooks.
+- **The WhatsApp gateway is our own [Evolution API](https://github.com/evolution-foundation/evolution-api) server**, pinned to v2.3.8 in `docker-compose.yml`, with PostgreSQL and Redis. MaxFlow creates one instance per store. Merchants never see it; they only scan a QR code.
+- **A scheduler inside the app runs every minute.** It sends COD confirmations, reminders and expiries, cart messages and queued messages, at most 10 a minute per number and never during the store's quiet hours. Run exactly **one** app instance.
+- **The main code:**
+  - `app/maxflow.server.ts`: gateway calls, the COD state machine, the scheduler and gateway webhooks
+  - `app/cod.ts`: pure helpers (phone numbers, reply reading, message texts, the gateway event parser), with tests in `app/cod.test.ts`
+  - `app/routes/webhooks.*`: Shopify webhooks, plus `webhooks.whatsapp.$shop.tsx` for the gateway
+  - `app/routes/app._index.tsx`: the merchant dashboard
 
-## Quick start
+## Local development
 
 ### Prerequisites
 
-Before you begin, you'll need to [download and install the Shopify CLI](https://shopify.dev/docs/apps/tools/cli/getting-started) if you haven't already.
+- Node.js 22+, Docker Desktop, and the [Shopify CLI](https://shopify.dev/docs/apps/tools/cli/getting-started): `npm install -g @shopify/cli`.
+- A Shopify **dev app** and a **development store** in your own organization. Apps that aren't released only install on development stores.
 
 ### Setup
 
-```shell
-shopify app init --template=https://github.com/Shopify/shopify-app-template-react-router
-```
+1. **Install dependencies:**
 
-### Local Development
+   ```shell
+   npm install
+   ```
 
-```shell
-shopify app dev
-```
+2. **Create `.env`** in the project root (git ignores it):
 
-Press P to open the URL to your app. Once you click install, you can start development.
+   ```shell
+   EVOLUTION_URL=http://localhost:8080
+   EVOLUTION_API_KEY=<any long random string>
+   DATABASE_URL=file:dev.sqlite
+   SKIP_BILLING=true   # only if your app can't use Shopify's Billing API (see below)
+   ```
 
-Local development is powered by [the Shopify CLI](https://shopify.dev/docs/apps/tools/cli). It logs into your account, connects to an app, provides environment variables, updates remote config, creates a tunnel and provides commands to generate extensions.
+3. **Start the WhatsApp gateway** (Evolution API, PostgreSQL, Redis). It reads `EVOLUTION_API_KEY` from `.env`:
+
+   ```shell
+   docker compose up -d
+   ```
+
+4. **Link your own dev app**, the first time only. Choose "Create a new app". This writes `shopify.app.<name>.toml`. Copy the scopes and webhooks from `shopify.app.toml` into it.
+
+   ```shell
+   shopify app config link
+   ```
+
+5. **In the Dev Dashboard**, under the app's Settings → Access requests → Protected customer data, select **customer data, names, phone numbers and addresses**. Without them the dev server stops with "not approved to subscribe to webhook topics containing protected customer data".
+
+6. **Run the app:**
+
+   ```shell
+   npm run dev -- --store <your-dev-store>.myshopify.com
+   ```
+
+   Press `p` to open it. In the dashboard, click **Connect WhatsApp**, scan the QR code with a test phone (WhatsApp → Linked devices), then use **Send a test message**.
+
+Stop the gateway with `docker compose down`. Add `-v` to also delete its sessions and database.
+
+### Things to know
+
+- **`SKIP_BILLING=true` turns billing off.** Apps owned by a store organization (not a Partners account), and custom-distribution apps, can't create charges, and Shopify answers "must be migrated to the Shopify partners area". Never set it on the public app.
+- **Quiet hours** (10 PM–9 AM Pakistan time by default) hold back order messages. For testing at night, set From and Until to `0` in the dashboard's Settings.
+- **Product images:** COD and "order received" messages include the first line item's product photo. Custom line items without a product are sent as text.
+- **`react-router.config.ts` allows form posts from the app's own host.** React Router rejects posts that arrive through a proxy (the CLI tunnel, Caddy) otherwise.
+- **Tests:** `npm test` (unit), `npm run typecheck`, `npm run lint`.
+
+## Production
+
+- **One always-on server** runs the gateway (`docker-compose.yml`) and MaxFlow. The plan is a Hostinger KVM 2 in Kuala Lumpur: about 30–60 stores per server, see the plan doc.
+- **Build MaxFlow's image** with `docker build --build-arg SHOPIFY_APP_URL=https://<public url> .`. The URL is baked into the build.
+- **Environment variables:** `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, `SCOPES`, `DATABASE_URL` (on a persistent volume), `EVOLUTION_URL`, `EVOLUTION_API_KEY`. The full table is in `docs/Launch checklist.md`.
+- **Evolution API license:** the dashboard shows "WhatsApp connection powered by Evolution API", as the license requires. Get a commercial license before selling to other merchants.
+
+## Shopify template reference
+
+The sections below come from the Shopify React Router app template this project started from.
 
 ### Authenticating and querying data
 

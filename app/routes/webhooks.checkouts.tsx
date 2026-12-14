@@ -24,7 +24,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const { shop, payload } = await authenticate.webhook(request);
   const c = payload as CheckoutPayload;
   const s = await db.shop.findUnique({ where: { shop } });
-  if (!s?.wawpInstanceId || !s.plan || !c.token || c.completed_at) return new Response();
+  if (!s?.waInstance || !s.plan || !c.token || c.completed_at) return new Response();
 
   const phone = waPhone(c.phone || c.sms_marketing_phone || c.shipping_address?.phone || c.billing_address?.phone || c.customer?.phone);
   if (!phone) return new Response();

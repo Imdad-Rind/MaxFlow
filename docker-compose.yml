@@ -1,0 +1,64 @@
+# MaxFlow's WhatsApp gateway: Evolution API with its PostgreSQL and Redis.
+# Local development: `docker compose up -d`, then run MaxFlow with `npm run dev`.
+# Needs EVOLUTION_API_KEY in .env (any long random string; MaxFlow uses the same value).
+# Production (KVM 2) adds MaxFlow and Caddy to this file.
+services:
+  evolution:
+    # Pinned to the newest release (2026-11-23: fixes messages stopping or arriving hours late).
+    # 2.4.0 is only a release candidate so far, and requires activation against Evolution's license server.
+    image: evoapicloud/evolution-api:v2.3.8
+    restart: unless-stopped
+    depends_on: [postgres, redis]
+    ports:
+      - "127.0.0.1:8080:8080" # only reachable from this machine, never from the internet
+    volumes:
+      - evolution_instances:/evolution/instances
+    environment:
+      SERVER_URL: http://localhost:8080
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?set EVOLUTION_API_KEY in .env}
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:evolution@postgres:5432/evolution?schema=evolution_api
+      DATABASE_CONNECTION_CLIENT_NAME: maxflow
+      # Keep sessions only. Merchants' chats, contacts and history stay out of the gateway's database,
+      # and read receipts reach MaxFlow even for messages the gateway didn't store.
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_MESSAGE_UPDATE: "false"
+      DATABASE_SAVE_DATA_CONTACTS: "false"
+      DATABASE_SAVE_DATA_CHATS: "false"
+      DATABASE_SAVE_DATA_LABELS: "false"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/6
+      CACHE_REDIS_PREFIX_KEY: evolution
+      CACHE_LOCAL_ENABLED: "false"
+      TELEMETRY_ENABLED: "false"
+      WEBHOOK_GLOBAL_ENABLED: "false" # MaxFlow sets one webhook per store
+      CONFIG_SESSION_PHONE_CLIENT: MaxFlow # the name merchants see under Linked devices
+      CONFIG_SESSION_PHONE_NAME: Chrome
+      DEL_INSTANCE: "false"
+      LOG_LEVEL: ERROR,WARN,INFO
+      LOG_BAILEYS: error
+      LANGUAGE: en
+
+  postgres:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: evolution
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: evolution # not exposed outside the Docker network
+    volumes:
+      - evolution_postgres:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - evolution_redis:/data
+
+volumes:
+  evolution_instances:
+  evolution_postgres:
+  evolution_redis:

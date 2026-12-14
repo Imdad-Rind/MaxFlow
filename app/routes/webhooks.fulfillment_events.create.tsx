@@ -15,7 +15,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const e = payload as EventPayload;
   const key = MESSAGE[String(e.status).toLowerCase()];
   const s = await db.shop.findUnique({ where: { shop } });
-  if (!key || !e.order_id || !admin || !s?.wawpInstanceId || !s.plan) return new Response();
+  if (!key || !e.order_id || !admin || !s?.waInstance || !s.plan) return new Response();
 
   const id = `gid://shopify/Order/${e.order_id}`;
   const res = await admin.graphql(

@@ -54,7 +54,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     const text = String(f.get("text") ?? "").trim();
     if (!text || text.length > 1000) return { error: "Write a message of up to 1000 characters" };
     if (current.broadcastAt && current.broadcastAt >= monthStart()) return { error: "This month's broadcast is already sent" };
-    if (!current.wawpInstanceId) return { error: "Connect WhatsApp first" };
+    if (!current.waInstance) return { error: "Connect WhatsApp first" };
     const count = await broadcast(current, text);
     return count ? { message: `Broadcast queued for ${count} customers` } : { error: "No customers have agreed to WhatsApp or SMS marketing yet" };
   }
@@ -72,7 +72,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (intent === "test") {
     const phone = waPhone(String(f.get("phone") ?? ""));
     if (!phone) return { error: "Enter a valid WhatsApp number, e.g. 0300 1234567" };
-    if (!current.wawpInstanceId) return { error: "Connect WhatsApp first" };
+    if (!current.waInstance) return { error: "Connect WhatsApp first" };
     const r = await send(current, { phone, body: `✅ MaxFlow test message from ${current.storeName}` });
     if (r === "sent") return { message: "Test message sent" };
     return { error: r === "queued" ? "Sending is busy. The message is queued and goes out shortly." : "The message couldn't be sent. Check the number and your WhatsApp connection." };
@@ -304,6 +304,8 @@ export default function Index() {
             </s-stack>
           </link.Form>
         )}
+        {/* Required by the Evolution API license: say clearly that it's in use. */}
+        <s-text color="subdued">WhatsApp connection powered by Evolution API.</s-text>
       </s-section>
 
       <s-section slot="aside" heading="Settings">

@@ -27,7 +27,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     await db.cart.updateMany({ where: { token: o.checkout_token, shop, state: "SENT" }, data: { state: "RECOVERED" } });
   }
   const s = await db.shop.findUnique({ where: { shop } });
-  if (!s?.wawpInstanceId || !s.plan) return new Response(); // not connected or not paying
+  if (!s?.waInstance || !s.plan) return new Response(); // not connected or not paying
 
   const phone = waPhone(o.phone || o.shipping_address?.phone || o.billing_address?.phone || o.customer?.phone);
   if (!phone || (await optedOut(shop, phone))) return new Response();

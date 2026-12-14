@@ -2,17 +2,18 @@
 
 What's left before MaxFlow Starter goes on the Shopify App Store. The code side is done and tested (see "Tested" at the end).
 
-## 1. MaxFlow's WhatsApp account (us, not merchants)
+## 1. MaxFlow's WhatsApp gateway (us, not merchants)
 
-- Merchants never see the gateway. MaxFlow owns one WAWP account. The server creates one WhatsApp session per store, and the merchant only scans a QR code in the app.
-- Put the account token in the host's environment as `WAWP_ACCESS_TOKEN`. Never commit it.
-- Check the WAWP plan's number quota: each installed store uses one session. `session/create` returns 403 `quota_reached` when it's full, and the merchant sees "WhatsApp couldn't be connected right now".
-- Still to ask WAWP: whether running many merchants under one account is allowed (questions in `WAWP Integration and Gap Fixes.md`).
+- MaxFlow runs its own Evolution API server (`docker-compose.yml`, pinned to v2.3.8, with PostgreSQL and Redis). MaxFlow creates one instance per store, and the merchant only scans a QR code in the app.
+- Set the same long random `EVOLUTION_API_KEY` for the gateway and for MaxFlow. Never commit it. Keep the gateway's port bound to `127.0.0.1`.
+- **License:** Evolution API's license requires a visible notice that it's in use. The dashboard shows "WhatsApp connection powered by Evolution API". Before selling to other merchants, ask Evolution Foundation about a commercial license (suporte@evofoundation.com.br). Versions from 2.4.0 also need license-server activation.
+- Update the gateway quickly when WhatsApp changes something: messages can stop arriving while the connection still looks healthy.
+- Capacity: about 30–60 stores per 2 vCPU server (see `Analysis, gateway and hosting plan.md`). Load-test before going past 30.
 
 ## 2. Hosting
 
-- One always-on Node 22 server with a public HTTPS URL. Use exactly **one instance**: the send scheduler runs inside the app every minute.
-- The `Dockerfile` works as is. `npm run docker-start` runs migrations, then starts the app.
+- One always-on server (for example Hostinger KVM 2 in Kuala Lumpur) running the gateway and MaxFlow, with a public HTTPS URL for MaxFlow. Use exactly **one MaxFlow instance**: the send scheduler runs inside the app every minute.
+- Build the `Dockerfile` with `--build-arg SHOPIFY_APP_URL=<the public URL>`: React Router only accepts form posts from that host (`react-router.config.ts`). `npm run docker-start` runs migrations, then starts the app.
 - The database is SQLite. Mount a persistent volume (for example `/data`) and set `DATABASE_URL=file:/data/maxflow.sqlite`. Without the volume, every deploy wipes all stores' data.
 - Environment variables:
 
@@ -22,9 +23,11 @@ What's left before MaxFlow Starter goes on the Shopify App Store. The code side 
 | `SHOPIFY_APP_URL` | the public URL |
 | `SCOPES` | `read_orders,write_orders,read_customers,read_fulfillments,read_products` |
 | `DATABASE_URL` | see above |
-| `WAWP_ACCESS_TOKEN` | MaxFlow's WAWP token |
+| `EVOLUTION_URL` | the gateway's address, e.g. `http://localhost:8080` (same server) |
+| `EVOLUTION_API_KEY` | the gateway's `AUTHENTICATION_API_KEY` |
 | `BILLING_TEST` | leave unset in production. `true` makes every charge a test charge. Development stores always get test charges. |
 | `NODE_ENV` | `production` (the Dockerfile sets it) |
+| `SKIP_BILLING` | leave unset in production. `true` turns billing off, for our own store's custom-distribution app only (custom apps can't use the Billing API). On the public app it would make MaxFlow free for everyone. |
 
 ## 3. Shopify app setup
 
@@ -48,7 +51,7 @@ These couldn't be done locally. Run them on a hosted URL with a store that can t
 
 1. Install, then approve the $9.99 test charge, then the dashboard opens.
 2. Connect WhatsApp by scanning the QR, then send a test message.
-3. Place a COD order, then reply "1" from the customer's phone. The order should get the `COD confirmed` tag.
+3. Place a COD order, then reply "1" from the customer's phone. The order should get the `MaxFlow confirmed` tag.
 4. Abandon a checkout with a phone number and SMS marketing ticked. One hour later a WhatsApp message arrives.
 5. Fulfil the order with tracking. The shipping update arrives.
 6. Send the monthly broadcast to a customer who has marketing consent.

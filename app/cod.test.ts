@@ -1,6 +1,30 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cartLink, fill, intent, isCod, isQuiet, monthStart, STARTER, waPhone } from "./cod.ts";
+import { cartLink, fill, inbound, intent, isCod, isQuiet, monthStart, STARTER, waPhone } from "./cod.ts";
+
+test("inbound reads Evolution API messages and read receipts", () => {
+  const upsert = (key: object, message: object | null = { conversation: "haan" }) => ({ event: "messages.upsert", data: { key, message } });
+  const pk = "923001234567@s.whatsapp.net";
+  assert.deepEqual(inbound(upsert({ id: "A1", fromMe: false, remoteJid: pk })), { id: "A1", phone: "923001234567", text: "haan", voice: false });
+  assert.deepEqual(inbound(upsert({ id: "A2", remoteJid: pk }, { extendedTextMessage: { text: "1" } })), { id: "A2", phone: "923001234567", text: "1", voice: false });
+  assert.deepEqual(inbound(upsert({ id: "A3", remoteJid: pk }, { audioMessage: {} })), { id: "A3", phone: "923001234567", text: "", voice: true });
+  // privacy id with the phone number alongside, and without it
+  assert.equal((inbound(upsert({ id: "A4", remoteJid: "1234@lid", remoteJidAlt: pk })) as { phone: string }).phone, "923001234567");
+  assert.equal(inbound(upsert({ id: "A5", remoteJid: "1234@lid" })), null);
+  // our own messages, groups and statuses are ignored
+  assert.equal(inbound(upsert({ id: "A6", fromMe: true, remoteJid: pk })), null);
+  assert.equal(inbound(upsert({ id: "A7", remoteJid: "1203630@g.us" })), null);
+  assert.equal(inbound(upsert({ id: "A8", remoteJid: "status@broadcast" })), null);
+  assert.equal(inbound(upsert({ id: "A9", remoteJid: pk }, null))?.id, "A9");
+
+  const update = (status: string, fromMe = true) => ({ event: "messages.update", data: { keyId: "B1", fromMe, status } });
+  assert.deepEqual(inbound(update("SERVER_ACK")), { id: "B1", ack: "sent" });
+  assert.deepEqual(inbound(update("DELIVERY_ACK")), { id: "B1", ack: "delivered" });
+  assert.deepEqual(inbound(update("READ")), { id: "B1", ack: "read" });
+  assert.equal(inbound(update("READ", false)), null);
+  assert.equal(inbound(update("ERROR")), null);
+  assert.equal(inbound({ event: "connection.update", data: {} }), null);
+});
 
 test("waPhone normalizes Pakistani numbers", () => {
   assert.equal(waPhone("0300 1234567"), "923001234567");

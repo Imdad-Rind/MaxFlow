@@ -16,7 +16,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   // Stop sending and free the WhatsApp session; the store's data is deleted by the shop/redact webhook.
   const s = await db.shop.findUnique({ where: { shop } });
   if (s) await deleteWhatsapp(s);
-  await db.shop.updateMany({ where: { shop }, data: { wawpInstanceId: "", wawpWebhookUrl: "", plan: "" } }); // Shopify cancels the subscription on uninstall
+  await db.shop.updateMany({ where: { shop }, data: { waInstance: "", waWebhookUrl: "", plan: "" } }); // Shopify cancels the subscription on uninstall
 
   return new Response();
 };
