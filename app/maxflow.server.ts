@@ -37,7 +37,7 @@ async function wawp(s: Shop | null, path: string, body: Record<string, unknown> 
 const ok = (r: { status: number }) => r.status >= 200 && r.status < 300;
 
 // --- The store's WhatsApp connection (one WAWP session per store) ---
-export type WhatsApp = { status: string; phone: string; qr: string };
+type WhatsApp = { status: string; phone: string; qr: string };
 
 // Live status for the dashboard. While WhatsApp waits for a scan, includes the QR code as a data URI.
 export async function whatsappStatus(s: Shop): Promise<WhatsApp> {
@@ -153,7 +153,9 @@ export async function requirePlan(request: Request) {
 }
 
 async function finish(s: Shop, o: CodOrder, state: "CONFIRMED" | "CANCELLED" | "NO_REPLY" | "REVIEW", reply?: MessageKey) {
-  await db.codOrder.update({ where: { id: o.id }, data: { state, nextAt: null } });
+  // Only from the state we read: a second quick reply ("1" then "2") or the scheduler can't close the order twice.
+  const { count } = await db.codOrder.updateMany({ where: { id: o.id, state: o.state }, data: { state, nextAt: null } });
+  if (!count) return;
   if (reply) await send(s, { phone: o.phone, body: say(s, reply, o), orderId: o.id });
   try {
     const admin = await shopifyAdmin(s.shop);
@@ -322,7 +324,7 @@ export async function broadcast(s: Shop, text: string) {
   const recipients = [...people].slice(0, STARTER.broadcastRecipients);
   const month = new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 7); // Pakistan month, e.g. 2026-12
   const body = text.trim() + fill(s.language, "stopFooter", {});
-  for (const phone of recipients) await queue(s, { phone, body, key: `broadcast:${month}:${phone}` });
+  for (const phone of recipients) await queue(s, { phone, body, key: `broadcast:${s.shop}:${month}:${phone}` });
   await db.shop.update({ where: { shop: s.shop }, data: { broadcastAt: new Date(), broadcastCount: recipients.length } });
   void tick();
   return recipients.length;
@@ -334,7 +336,7 @@ clearInterval(g.maxflowTimer); // dev reloads replace the timer instead of stack
 g.maxflowTimer = setInterval(() => tick().catch(console.error), 60_000);
 
 // --- WAWP webhook registration and handling ---
-export function webhookUrl(s: Shop) {
+function webhookUrl(s: Shop) {
   return `${process.env.SHOPIFY_APP_URL}/webhooks/wawp/${s.shop}?secret=${s.webhookSecret}`;
 }
 
@@ -361,12 +363,15 @@ type WawpEvent = {
   };
 };
 
-const ACK: Record<number, string> = { 1: "sent", 2: "delivered", 3: "read" };
+const ACK = ["sent", "delivered", "read"]; // WhatsApp ack 1, 2, 3
 
 export async function handleWawp(s: Shop, e: WawpEvent) {
   const p = e.payload ?? {};
   if (e.event === "message.ack") {
-    if (p.id && p.ack && ACK[p.ack]) await db.message.updateMany({ where: { waId: p.id }, data: { status: ACK[p.ack] } });
+    const status = ACK[(p.ack ?? 0) - 1];
+    // acks can arrive out of order: only move forward (sent -> delivered -> read)
+    const before = { in: ACK.slice(0, ACK.indexOf(status)) };
+    if (p.id && status) await db.message.updateMany({ where: { shop: s.shop, waId: p.id, status: before }, data: { status } });
     return;
   }
   // shortcut: only plain @c.us chats; WhatsApp privacy ids (@lid) have no phone number to match an order.

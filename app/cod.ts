@@ -1,8 +1,8 @@
 // Pure MaxFlow helpers: phone numbers, reply intents, quiet hours and message texts.
 // No imports, so `node --test` can run app/cod.test.ts directly.
 
-export type Lang = "en" | "ur" | "roman";
-export type Intent = "yes" | "no" | "stop" | "start" | "unknown";
+type Lang = "en" | "ur" | "roman";
+type Intent = "yes" | "no" | "stop" | "start" | "unknown";
 
 // Shopify phone -> WhatsApp number in international digits (923001234567).
 // shortcut: local numbers are assumed Pakistani; add a store country setting when selling outside Pakistan.

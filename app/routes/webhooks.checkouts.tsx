@@ -42,6 +42,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   };
   const existing = await db.cart.findUnique({ where: { token: c.token } });
   if (!existing) await db.cart.create({ data: { token: c.token, shop, state: "WAITING", ...data } });
-  else if (existing.state === "WAITING") await db.cart.update({ where: { token: c.token }, data });
+  else if (existing.shop === shop && existing.state === "WAITING") await db.cart.update({ where: { token: c.token }, data });
   return new Response();
 };
