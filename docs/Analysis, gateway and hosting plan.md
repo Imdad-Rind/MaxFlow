@@ -107,7 +107,7 @@ Their APIs aren't compatible. Either one means rewriting MaxFlow's gateway calls
 - **Sending pace:** at most 10 messages a minute per number.
 - **Messages kept when the gateway is down:** if the gateway can't be reached, messages stay queued and are retried.
 - **Database:** the `Shop` columns are renamed `waInstance` and `waWebhookUrl`. The migration clears old WAWP sessions, so stores scan the QR again.
-- **License notice:** the dashboard shows "WhatsApp connection powered by Evolution API".
+- **License notice:** removed from the merchant dashboard (Dec 16) at the owner's request. The license asks for one, so a commercial license is needed before selling to other merchants.
 - **Server setup:** `docker-compose.yml` runs Evolution, PostgreSQL and Redis. The gateway's port is bound to `127.0.0.1`, telemetry is off, and merchants' chats aren't stored.
 
 ## 4. Database

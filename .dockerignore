@@ -1,3 +1,8 @@
 .cache
 build
 node_modules
+# secrets and local data never go into the image
+.env
+.env.*
+prisma/*.sqlite*
+.shopify

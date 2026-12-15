@@ -86,7 +86,7 @@ Stop the gateway with `docker compose down`. Add `-v` to also delete its session
 - **One always-on server** runs the gateway (`docker-compose.yml`) and MaxFlow. The plan is a Hostinger KVM 2 in Kuala Lumpur: about 30–60 stores per server, see the plan doc.
 - **Build MaxFlow's image** with `docker build --build-arg SHOPIFY_APP_URL=https://<public url> .`. The URL is baked into the build.
 - **Environment variables:** `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, `SHOPIFY_APP_URL`, `SCOPES`, `DATABASE_URL` (on a persistent volume), `EVOLUTION_URL`, `EVOLUTION_API_KEY`. The full table is in `docs/Launch checklist.md`.
-- **Evolution API license:** the dashboard shows "WhatsApp connection powered by Evolution API", as the license requires. Get a commercial license before selling to other merchants.
+- **Evolution API license:** its license asks for a visible notice that Evolution API is in use; the merchant dashboard doesn't show one. Settle this with a commercial license (or written confirmation from Evolution Foundation) before selling to other merchants.
 
 ## Shopify template reference
 

@@ -304,8 +304,6 @@ export default function Index() {
             </s-stack>
           </link.Form>
         )}
-        {/* Required by the Evolution API license: say clearly that it's in use. */}
-        <s-text color="subdued">WhatsApp connection powered by Evolution API.</s-text>
       </s-section>
 
       <s-section slot="aside" heading="Settings">

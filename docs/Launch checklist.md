@@ -6,7 +6,7 @@ What's left before MaxFlow Starter goes on the Shopify App Store. The code side 
 
 - MaxFlow runs its own Evolution API server (`docker-compose.yml`, pinned to v2.3.8, with PostgreSQL and Redis). MaxFlow creates one instance per store, and the merchant only scans a QR code in the app.
 - Set the same long random `EVOLUTION_API_KEY` for the gateway and for MaxFlow. Never commit it. Keep the gateway's port bound to `127.0.0.1`.
-- **License:** Evolution API's license requires a visible notice that it's in use. The dashboard shows "WhatsApp connection powered by Evolution API". Before selling to other merchants, ask Evolution Foundation about a commercial license (suporte@evofoundation.com.br). Versions from 2.4.0 also need license-server activation.
+- **License:** Evolution API's license asks for a visible notice that it's in use. The merchant dashboard doesn't show one (owner's decision), so get a commercial license, or written confirmation that none is needed, before selling to other merchants, ask Evolution Foundation about a commercial license (suporte@evofoundation.com.br). Versions from 2.4.0 also need license-server activation.
 - Update the gateway quickly when WhatsApp changes something: messages can stop arriving while the connection still looks healthy.
 - Capacity: about 30–60 stores per 2 vCPU server (see `Analysis, gateway and hosting plan.md`). Load-test before going past 30.
 

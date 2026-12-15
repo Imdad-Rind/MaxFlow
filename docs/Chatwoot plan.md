@@ -23,7 +23,7 @@ Customer ⇄ WhatsApp ⇄ Evolution API ──► MaxFlow (bot, COD, AI)
 | **Accounts and agents** | Chatwoot's Platform API creates accounts and users | create the store's account and first agent when Premium starts, enforce the 3-agent limit, delete everything on uninstall |
 | **Bot ↔ human handoff** | — | **the main piece** (below) |
 | **Sign-in** | Chatwoot's own login (single sign-on is a paid Enterprise feature) | an "Open inbox" link in the MaxFlow dashboard |
-| **Branding** | MIT code can be rebranded by editing the source; the built-in branding feature is paid (Enterprise) | decide whether to rebrand. Keep the Evolution API notice. |
+| **Branding** | MIT code can be rebranded by editing the source; the built-in branding feature is paid (Enterprise) | decide whether to rebrand. Settle the Evolution API notice under its commercial license. |
 
 ## Turning it on for a store
 
