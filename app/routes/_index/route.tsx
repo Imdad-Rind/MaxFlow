@@ -4,6 +4,7 @@ import { redirect, Form, useLoaderData } from "react-router";
 
 import { login } from "../../shopify.server";
 
+import { CoffeeDoodle, SelfieDoodle, SittingReadingDoodle, UnboxingDoodle } from "./doodles";
 import styles from "./styles.module.css";
 
 // Shown on the page for sales and support. Make sure this mailbox exists before sharing the site.
@@ -165,10 +166,28 @@ const FEATURES = [
   },
 ];
 
-const BENEFITS = [
-  { title: "Fewer fake orders", text: "Unconfirmed orders are flagged before you spend on packing and delivery." },
-  { title: "Fewer returns", text: "Customers know exactly what they ordered and when it arrives." },
-  { title: "Less time on the phone", text: "No more calling every customer to confirm. Your team handles only the exceptions." },
+const WHY = [
+  {
+    Doodle: SittingReadingDoodle,
+    title: "Customers confirm in one reply",
+    text: "The message arrives on WhatsApp, where your customers already are. They reply 1 or 2, in seconds.",
+  },
+  {
+    Doodle: UnboxingDoodle,
+    title: "Fewer fake orders and returns",
+    text: "Unconfirmed orders are flagged before you pay for packing and delivery, and buyers know exactly what's coming.",
+  },
+  {
+    Doodle: CoffeeDoodle,
+    title: "No more calling every customer",
+    text: "MaxFlow does the follow-up. Your team only handles the few orders that need a person.",
+  },
+];
+
+const DASHBOARD = [
+  { title: "Every COD order at a glance", text: "Awaiting, confirmed, cancelled or no reply, updated as customers answer." },
+  { title: "A full message log", text: "Every message with its status: sent, delivered, read or replied." },
+  { title: "Your rules", text: "Pick the language, reminder times, quiet hours and whether to auto-cancel." },
 ];
 
 const PLANS = [
@@ -240,10 +259,10 @@ export default function Landing() {
     <div className={styles.page} id="top">
       <header className={styles.nav}>
         <a className={styles.brand} href="#top">
-          <span className={styles.logo} aria-hidden="true">
-            <Icon name="message" />
+          <img className={styles.logo} src="/logo.svg" alt="" width={32} height={32} />
+          <span>
+            Max<span className={styles.green}>Flow</span>
           </span>
-          MaxFlow
         </a>
         <nav className={styles.navLinks} aria-label="Main">
           <a href="#how">How it works</a>
@@ -337,13 +356,16 @@ export default function Landing() {
               </ul>
             </div>
 
-            <div className={`${styles.card} ${styles.langCard}`}>
-              <span className={styles.iconBox}>
-                <Icon name="languages" />
-              </span>
-              <div>
-                <strong>Urdu-first</strong>
-                <p>Urdu, Roman Urdu and English</p>
+            <div className={styles.heroFigure}>
+              <SelfieDoodle className={styles.heroDoodle} />
+              <div className={`${styles.card} ${styles.langCard}`}>
+                <span className={styles.iconBox}>
+                  <Icon name="languages" />
+                </span>
+                <div>
+                  <strong>Urdu-first</strong>
+                  <p>Urdu, Roman Urdu and English</p>
+                </div>
               </div>
             </div>
           </div>
@@ -402,15 +424,31 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Benefits + dashboard */}
+        {/* Why MaxFlow: illustrated cards */}
+        <section id="why" className={styles.section}>
+          <Title kicker="Why MaxFlow" sub="Spend less on orders that never arrive.">
+            Why Stores <span className={styles.green}>Switch</span> to MaxFlow
+          </Title>
+          <div className={styles.grid3}>
+            {WHY.map(({ Doodle, title, text }) => (
+              <article key={title} className={`${styles.card} ${styles.whyCard}`}>
+                <h3>{title}</h3>
+                <p>{text}</p>
+                <Doodle className={styles.doodle} />
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Dashboard */}
         <section className={`${styles.section} ${styles.split}`}>
           <div>
-            <p className={styles.kicker}>Why MaxFlow</p>
+            <p className={styles.kicker}>Dashboard</p>
             <h2 className={styles.splitTitle}>
-              Spend less on orders that <span className={styles.green}>never arrive</span>
+              Everything in <span className={styles.green}>one place</span>, inside Shopify
             </h2>
             <ul className={styles.benefits}>
-              {BENEFITS.map((b) => (
+              {DASHBOARD.map((b) => (
                 <li key={b.title}>
                   <span className={styles.iconRound}>
                     <Icon name="check" />
@@ -533,10 +571,10 @@ export default function Landing() {
         <div className={styles.footerGrid}>
           <div>
             <a className={styles.brand} href="#top">
-              <span className={styles.logo} aria-hidden="true">
-                <Icon name="message" />
-              </span>
-              MaxFlow
+              <img className={styles.logo} src="/logo.svg" alt="" width={32} height={32} />
+          <span>
+            Max<span className={styles.green}>Flow</span>
+          </span>
             </a>
             <p>WhatsApp automation for Shopify stores in Pakistan.</p>
           </div>
