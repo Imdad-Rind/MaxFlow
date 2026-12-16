@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { LoaderFunctionArgs, MetaFunction } from "react-router";
+import type { LinksFunction, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { redirect, Form, useLoaderData } from "react-router";
 
 import { login } from "../../shopify.server";
@@ -20,6 +20,16 @@ export const meta: MetaFunction = () => [
   },
 ];
 
+// Landing page only: Plus Jakarta Sans for text, Caveat for the handwritten notes. The embedded app keeps Inter.
+export const links: LinksFunction = () => [
+  { rel: "preconnect", href: "https://fonts.googleapis.com" },
+  { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+  {
+    rel: "stylesheet",
+    href: "https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap",
+  },
+];
+
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const url = new URL(request.url);
 
@@ -33,7 +43,6 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
 // Simple line icons (24x24, stroke = currentColor).
 const ICONS: Record<string, ReactNode> = {
-  message: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
   truck: (
     <>
       <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
@@ -72,35 +81,11 @@ const ICONS: Record<string, ReactNode> = {
       <path d="m9 12 2 2 4-4" />
     </>
   ),
-  store: (
-    <>
-      <path d="M3 9 4.5 4h15L21 9" />
-      <path d="M4 9v11h16V9" />
-      <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
-      <path d="M10 20v-5h4v5" />
-    </>
-  ),
-  qr: (
-    <>
-      <rect width="5" height="5" x="3" y="3" rx="1" />
-      <rect width="5" height="5" x="16" y="3" rx="1" />
-      <rect width="5" height="5" x="3" y="16" rx="1" />
-      <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
-      <path d="M12 7v3a2 2 0 0 1-2 2H7" />
-      <path d="M16 12h1M12 16v1M12 21v-1M3 12h.01M12 3h.01M21 12v.01M21 21v.01" />
-    </>
-  ),
   check: <path d="M20 6 9 17l-5-5" />,
   circleCheck: (
     <>
       <circle cx="12" cy="12" r="10" />
       <path d="m9 12 2 2 4-4" />
-    </>
-  ),
-  arrowUp: (
-    <>
-      <path d="m5 12 7-7 7 7" />
-      <path d="M12 19V5" />
     </>
   ),
 };
@@ -122,21 +107,31 @@ function Icon({ name, className }: { name: keyof typeof ICONS; className?: strin
   );
 }
 
-const STRIP = ["Built for Shopify", "Your own WhatsApp number", "Urdu · Roman Urdu · English", "Courier tracking updates", "No per-message fees"];
+// Hand-drawn marks for the hero: an underline and a curved arrow.
+const Squiggle = () => (
+  <svg className={styles.squiggle} viewBox="0 0 300 16" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M3 11C40 4 80 4 118 8s78 6 118 1 50-5 61-3" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" />
+  </svg>
+);
+
+const Arrow = ({ className }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 80 40" aria-hidden="true">
+    <path d="M4 32C20 10 44 6 70 16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+    <path d="M58 7l13 9-14 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
 
 const STEPS = [
-  { icon: "store", title: "Install", text: "Add MaxFlow to your Shopify store. It opens right inside your Shopify admin." },
-  { icon: "qr", title: "Scan the QR", text: "Link your store's WhatsApp number, the same way you link WhatsApp Web." },
-  { icon: "message", title: "Customers reply", text: "Every COD order gets a message. Customers reply 1 to confirm or 2 to cancel." },
-  { icon: "circleCheck", title: "Ship with confidence", text: "Orders are tagged in Shopify, so your team only packs confirmed orders." },
+  { title: "Install", text: "Add MaxFlow to your Shopify store. It opens right inside your Shopify admin." },
+  { title: "Scan the QR code", text: "Link your store's WhatsApp number, the same way you link WhatsApp Web." },
+  { title: "Customers reply", text: "Every COD order gets a message. Customers reply 1 to confirm or 2 to cancel." },
+  { title: "Pack what's confirmed", text: "Orders are tagged in Shopify, so your team only packs the ones that will arrive." },
 ];
-
-const BADGES = ["COD confirmation", "Reminders", "Order tags", "Shipping updates", "Cart recovery", "Broadcasts", "Quiet hours", "STOP handling"];
 
 const FEATURES = [
   {
     icon: "circleCheck",
-    title: "COD confirmation on autopilot",
+    title: "COD confirmation",
     text: "A WhatsApp message with the product photo the moment a COD order arrives, a reminder if there's no answer, and the order tagged confirmed, cancelled or no reply.",
   },
   {
@@ -146,22 +141,22 @@ const FEATURES = [
   },
   {
     icon: "cart",
-    title: "Abandoned cart recovery",
+    title: "Abandoned cart reminders",
     text: "One friendly reminder with the product and a link back to the cart, an hour after checkout, only to customers who agreed to marketing.",
   },
   {
     icon: "megaphone",
-    title: "Monthly broadcast",
+    title: "A monthly broadcast",
     text: "Announce a sale or a new collection to customers who opted in. Reply STOP is added automatically.",
   },
   {
     icon: "languages",
-    title: "Speaks your customers' language",
+    title: "Your customers' language",
     text: "Messages in Urdu, Roman Urdu or English. Replies like haan, ji, theek hai, nahi, 1 or 2 are understood.",
   },
   {
     icon: "shield",
-    title: "Respectful by design",
+    title: "Polite by default",
     text: "Quiet hours at night, STOP and START handled for you, and a person takes over when a reply isn't clear.",
   },
 ];
@@ -190,33 +185,17 @@ const DASHBOARD = [
   { title: "Your rules", text: "Pick the language, reminder times, quiet hours and whether to auto-cancel." },
 ];
 
-const PLANS = [
-  {
-    name: "Starter",
-    price: "$9.99",
-    period: "/month",
-    note: "Billed through Shopify. Cancel anytime.",
-    popular: true,
-    items: [
-      "COD confirmation with reminders",
-      "Order, shipping and delivery updates",
-      "100 abandoned cart reminders a month",
-      "One broadcast a month, up to 250 customers",
-      "Urdu, Roman Urdu and English",
-    ],
-  },
-  {
-    name: "Premium",
-    price: "Coming soon",
-    note: "For growing stores.",
-    items: ["Everything in Starter", "Voice note understanding", "Shared team inbox", "More numbers and stores"],
-  },
-  {
-    name: "Advance",
-    price: "Coming soon",
-    note: "For agencies and brands.",
-    items: ["Everything in Premium", "Unlimited broadcasts", "Audience segments", "Per-flow analytics"],
-  },
+const STARTER = [
+  "COD confirmation with reminders",
+  "Order, shipping and delivery updates",
+  "100 abandoned cart reminders a month",
+  "One broadcast a month, up to 250 customers",
+  "Urdu, Roman Urdu and English",
+];
+
+const LATER = [
+  { name: "Premium", note: "For growing stores", items: "Voice note understanding, a shared team inbox, more numbers and stores." },
+  { name: "Advance", note: "For agencies and brands", items: "Unlimited broadcasts, audience segments and per-flow analytics." },
 ];
 
 const FAQ = [
@@ -242,13 +221,12 @@ const FAQ = [
   },
 ];
 
-function Title({ kicker, children, sub }: { kicker: string; children: ReactNode; sub?: string }) {
+function Brand() {
   return (
-    <div className={styles.title}>
-      <p className={styles.kicker}>{kicker}</p>
-      <h2>{children}</h2>
-      {sub && <p className={styles.sub}>{sub}</p>}
-    </div>
+    <a className={styles.brand} href="#top">
+      <img src="/logo.svg" alt="" width={30} height={30} />
+      MaxFlow
+    </a>
   );
 }
 
@@ -258,12 +236,7 @@ export default function Landing() {
   return (
     <div className={styles.page} id="top">
       <header className={styles.nav}>
-        <a className={styles.brand} href="#top">
-          <img className={styles.logo} src="/logo.svg" alt="" width={32} height={32} />
-          <span>
-            Max<span className={styles.green}>Flow</span>
-          </span>
-        </a>
+        <Brand />
         <nav className={styles.navLinks} aria-label="Main">
           <a href="#how">How it works</a>
           <a href="#features">Features</a>
@@ -272,7 +245,7 @@ export default function Landing() {
         </nav>
         <div className={styles.navRight}>
           {showForm && (
-            <a className={styles.ghostBtn} href="#login">
+            <a className={styles.textLink} href="#login">
               Log in
             </a>
           )}
@@ -283,158 +256,127 @@ export default function Landing() {
       </header>
 
       <main>
-        {/* Hero */}
+        {/* Hero: the product, shown as the customer sees it */}
         <section className={styles.hero}>
           <div className={styles.heroText}>
-            <span className={styles.badge}>
-              <span className={styles.badgeNew}>New</span> WhatsApp automation for Shopify
-            </span>
+            <p className={styles.eyebrow}>For Shopify stores in Pakistan</p>
             <h1>
-              Confirm every <span className={styles.gradA}>COD order</span> on{" "}
-              <span className={styles.gradB}>WhatsApp</span>, automatically
+              Confirm every{" "}
+              <span className={styles.underlined}>
+                COD order
+                <Squiggle />
+              </span>{" "}
+              on WhatsApp, without picking up the phone.
             </h1>
             <p className={styles.lead}>
-              MaxFlow messages your customers the moment they order, confirms Cash on Delivery with one reply, and keeps
-              them updated until the parcel arrives. Made for stores in Pakistan.
+              MaxFlow messages your customers the moment they order, confirms Cash on Delivery with one reply, and
+              keeps them updated until the parcel arrives.
             </p>
             <div className={styles.ctas}>
               <a className={styles.btnLg} href={EARLY_ACCESS}>
-                Get early access <span aria-hidden="true">→</span>
+                Get early access
               </a>
-              <a className={styles.outlineLg} href="#how">
-                See how it works
+              <a className={styles.arrowLink} href="#how">
+                See how it works <span aria-hidden="true">→</span>
               </a>
             </div>
+            <ul className={styles.facts}>
+              <li>
+                <Icon name="check" /> Your own WhatsApp number
+              </li>
+              <li>
+                <Icon name="check" /> Urdu, Roman Urdu and English
+              </li>
+              <li>
+                <Icon name="check" /> $9.99 a month, no per-message fees
+              </li>
+            </ul>
           </div>
 
-          <div className={styles.collage} aria-hidden="true">
-            <div className={`${styles.card} ${styles.chatCard}`}>
+          <figure className={styles.phoneWrap}>
+            <div className={styles.phone} role="img" aria-label="Example WhatsApp chat: the store asks the customer to confirm order 1042, she replies 1, and the store thanks her.">
               <div className={styles.chatHead}>
-                <span className={styles.avatar}>W</span>
+                <span className={styles.avatar} aria-hidden="true">
+                  W
+                </span>
                 <div>
                   <strong>Wearfits</strong>
                   <small>online</small>
                 </div>
               </div>
-              <div className={styles.bubbleIn}>
-                Assalam o Alaikum Ayesha! Aap ka order #1042 (PKR 3,450) mil gaya hai.
-                <br />
-                <b>1</b> likhein = Confirm · <b>2</b> likhein = Cancel
-              </div>
-              <div className={styles.bubbleOut}>1 ✓✓</div>
-              <div className={styles.bubbleIn}>Shukriya! Aap ka order #1042 confirm ho gaya hai.</div>
-            </div>
-
-            <div className={`${styles.card} ${styles.orderCard}`}>
-              <div className={styles.orderRow}>
-                <span>Order #1042</span>
-                <span className={styles.okPill}>Confirmed</span>
-              </div>
-              <p>
-                Tagged <b>MaxFlow confirmed</b> in Shopify
-              </p>
-            </div>
-
-            <div className={`${styles.card} ${styles.priceCard}`}>
-              <div className={styles.orderRow}>
-                <strong>Starter</strong>
-                <span className={styles.popular}>Most popular</span>
-              </div>
-              <p className={styles.miniPrice}>
-                $9.99 <small>/month</small>
-              </p>
-              <ul>
-                <li>
-                  <Icon name="check" /> COD confirmation
-                </li>
-                <li>
-                  <Icon name="check" /> Shipping updates
-                </li>
-                <li>
-                  <Icon name="check" /> Cart recovery
-                </li>
-              </ul>
-            </div>
-
-            <div className={styles.heroFigure}>
-              <SelfieDoodle className={styles.heroDoodle} />
-              <div className={`${styles.card} ${styles.langCard}`}>
-                <span className={styles.iconBox}>
-                  <Icon name="languages" />
-                </span>
-                <div>
-                  <strong>Urdu-first</strong>
-                  <p>Urdu, Roman Urdu and English</p>
-                </div>
+              <div className={styles.chat}>
+                <p className={styles.bubbleIn}>
+                  Assalam o Alaikum Ayesha! Aap ka order #1042 (PKR 3,450) mil gaya hai.
+                  <br />
+                  <br />
+                  <b>1</b> likhein = Confirm
+                  <br />
+                  <b>2</b> likhein = Cancel
+                  <time>2:14 pm</time>
+                </p>
+                <p className={styles.bubbleOut}>
+                  1<time>2:15 pm ✓✓</time>
+                </p>
+                <p className={styles.bubbleIn}>
+                  Shukriya! Aap ka order #1042 confirm ho gaya hai. 🙏
+                  <time>2:15 pm</time>
+                </p>
               </div>
             </div>
-          </div>
+            <figcaption className={styles.note}>
+              <Arrow className={styles.noteArrow} />
+              One reply, and the order is tagged <em>confirmed</em> in Shopify
+            </figcaption>
+          </figure>
         </section>
 
-        {/* Strip */}
-        <section className={styles.strip} aria-label="Highlights">
-          <div className={styles.marquee}>
-            {[...STRIP, ...STRIP].map((s, i) => (
-              <span key={i}>
-                <Icon name="circleCheck" /> {s}
-              </span>
-            ))}
-          </div>
-        </section>
-
-        {/* How it works */}
+        {/* How it works: a plain numbered list */}
         <section id="how" className={styles.section}>
-          <Title kicker="How it works" sub="From install to confirmed orders in about five minutes.">
-            How It <span className={styles.green}>Works</span> Step by Step
-          </Title>
-          <div className={styles.grid4}>
+          <h2 className={styles.h2}>Up and running in about five minutes</h2>
+          <ol className={styles.steps}>
             {STEPS.map((s, i) => (
-              <article key={s.title} className={`${styles.card} ${styles.stepCard}`}>
-                <span className={styles.stepNo}>{i + 1}</span>
-                <span className={styles.iconRound}>
-                  <Icon name={s.icon} />
+              <li key={s.title}>
+                <span className={styles.stepNo} aria-hidden="true">
+                  {i + 1}
                 </span>
                 <h3>{s.title}</h3>
                 <p>{s.text}</p>
-              </article>
+              </li>
             ))}
-          </div>
+          </ol>
         </section>
 
-        {/* Features */}
-        <section id="features" className={styles.section}>
-          <Title kicker="Features">
-            Everything a <span className={styles.green}>COD Store</span> Needs
-          </Title>
-          <div className={styles.badges}>
-            {BADGES.map((b) => (
-              <span key={b}>{b}</span>
-            ))}
+        {/* Features: an editorial two-column list */}
+        <section id="features" className={`${styles.section} ${styles.featuresWrap}`}>
+          <div className={styles.featuresIntro}>
+            <h2 className={styles.h2}>Everything a COD store needs. Nothing it doesn’t.</h2>
+            <p className={styles.muted}>
+              Built around how orders actually work in Pakistan: cash on delivery, couriers, and customers who’d rather
+              reply on WhatsApp than pick up a call from an unknown number.
+            </p>
           </div>
-          <div className={styles.grid3}>
+          <ul className={styles.features}>
             {FEATURES.map((f) => (
-              <article key={f.title} className={`${styles.card} ${styles.featureCard}`}>
-                <span className={styles.iconBox}>
-                  <Icon name={f.icon} />
-                </span>
-                <h3>{f.title}</h3>
-                <p>{f.text}</p>
-              </article>
+              <li key={f.title}>
+                <Icon name={f.icon} className={styles.featureIcon} />
+                <div>
+                  <h3>{f.title}</h3>
+                  <p>{f.text}</p>
+                </div>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
-        {/* Why MaxFlow: illustrated cards */}
+        {/* Why: the illustrations carry this section */}
         <section id="why" className={styles.section}>
-          <Title kicker="Why MaxFlow" sub="Spend less on orders that never arrive.">
-            Why Stores <span className={styles.green}>Switch</span> to MaxFlow
-          </Title>
-          <div className={styles.grid3}>
+          <h2 className={styles.h2}>Spend less on orders that never arrive</h2>
+          <div className={styles.why}>
             {WHY.map(({ Doodle, title, text }) => (
-              <article key={title} className={`${styles.card} ${styles.whyCard}`}>
+              <article key={title}>
+                <Doodle className={styles.doodle} ink="#1c1917" accent="#16a34a" />
                 <h3>{title}</h3>
                 <p>{text}</p>
-                <Doodle className={styles.doodle} />
               </article>
             ))}
           </div>
@@ -443,16 +385,11 @@ export default function Landing() {
         {/* Dashboard */}
         <section className={`${styles.section} ${styles.split}`}>
           <div>
-            <p className={styles.kicker}>Dashboard</p>
-            <h2 className={styles.splitTitle}>
-              Everything in <span className={styles.green}>one place</span>, inside Shopify
-            </h2>
+            <h2 className={styles.h2}>All of it in one place, inside Shopify</h2>
             <ul className={styles.benefits}>
               {DASHBOARD.map((b) => (
                 <li key={b.title}>
-                  <span className={styles.iconRound}>
-                    <Icon name="check" />
-                  </span>
+                  <Icon name="check" className={styles.tick} />
                   <div>
                     <h3>{b.title}</h3>
                     <p>{b.text}</p>
@@ -461,12 +398,12 @@ export default function Landing() {
               ))}
             </ul>
           </div>
-          <div className={`${styles.card} ${styles.dashboard}`} aria-label="Example MaxFlow dashboard" role="img">
+          <div className={styles.dashboard} aria-label="Example MaxFlow dashboard" role="img">
             <div className={styles.dashHead}>
               <strong>This month</strong>
-              <small>Example dashboard</small>
+              <small>Example</small>
             </div>
-            <div className={styles.stats}>
+            <dl className={styles.stats}>
               {[
                 ["Messages sent", "1,284"],
                 ["Delivered or read", "1,241"],
@@ -474,66 +411,75 @@ export default function Landing() {
                 ["Awaiting reply", "18"],
               ].map(([label, value]) => (
                 <div key={label}>
-                  <small>{label}</small>
-                  <strong>{value}</strong>
+                  <dt>{label}</dt>
+                  <dd>{value}</dd>
                 </div>
               ))}
-            </div>
+            </dl>
             <div className={styles.orders}>
               {[
-                ["#1042", "Ayesha", "Confirmed", styles.okPill],
-                ["#1041", "Bilal", "Awaiting", styles.waitPill],
-                ["#1040", "Sana", "Confirmed", styles.okPill],
-                ["#1039", "Usman", "Cancelled", styles.noPill],
+                ["#1042", "Ayesha", "Confirmed", styles.ok],
+                ["#1041", "Bilal", "Awaiting", styles.wait],
+                ["#1040", "Sana", "Confirmed", styles.ok],
+                ["#1039", "Usman", "Cancelled", styles.no],
               ].map(([order, name, state, cls]) => (
                 <div key={order} className={styles.orderLine}>
                   <span>{order}</span>
                   <span>{name}</span>
-                  <span className={cls}>{state}</span>
+                  <span className={`${styles.pill} ${cls}`}>{state}</span>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Pricing */}
+        {/* Pricing: one plan now, the rest later */}
         <section id="pricing" className={styles.section}>
-          <Title kicker="Pricing" sub="Start with Starter. Bigger plans are on the way.">
-            Simple <span className={styles.green}>Pricing</span>
-          </Title>
-          <div className={styles.grid3}>
-            {PLANS.map((p) => (
-              <article key={p.name} className={`${styles.card} ${styles.plan} ${p.popular ? styles.planPopular : ""}`}>
-                <div className={styles.orderRow}>
-                  <h3>{p.name}</h3>
-                  {p.popular && <span className={styles.popular}>Most popular</span>}
+          <h2 className={styles.h2}>One plan, one price</h2>
+          <div className={styles.pricing}>
+            <article className={styles.plan}>
+              <h3>Starter</h3>
+              <p className={styles.price}>
+                $9.99 <small>a month</small>
+              </p>
+              <p className={styles.muted}>Billed through Shopify. Cancel anytime.</p>
+              <ul>
+                {STARTER.map((it) => (
+                  <li key={it}>
+                    <Icon name="check" className={styles.tick} /> {it}
+                  </li>
+                ))}
+              </ul>
+              <a className={styles.btnLg} href={EARLY_ACCESS}>
+                Get early access
+              </a>
+            </article>
+            <div className={styles.later}>
+              <p className={styles.handwritten}>Coming later…</p>
+              {LATER.map((p) => (
+                <div key={p.name}>
+                  <h3>
+                    {p.name} <small>{p.note}</small>
+                  </h3>
+                  <p>Everything above, plus {p.items.charAt(0).toLowerCase() + p.items.slice(1)}</p>
                 </div>
-                <p className={styles.planPrice}>
-                  {p.price}
-                  {p.period && <small>{p.period}</small>}
-                </p>
-                <p className={styles.planNote}>{p.note}</p>
-                <a className={p.popular ? styles.btnBlock : styles.outlineBlock} href={EARLY_ACCESS}>
-                  {p.popular ? "Get early access" : "Join the waitlist"}
-                </a>
-                <hr />
-                <ul>
-                  {p.items.map((it) => (
-                    <li key={it}>
-                      <Icon name="check" /> {it}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
+              ))}
+              <a className={styles.arrowLink} href={EARLY_ACCESS}>
+                Join the waitlist <span aria-hidden="true">→</span>
+              </a>
+            </div>
           </div>
         </section>
 
         {/* FAQ */}
-        <section id="faq" className={`${styles.section} ${styles.narrow}`}>
-          <Title kicker="FAQ">
-            Frequently Asked <span className={styles.green}>Questions</span>
-          </Title>
+        <section id="faq" className={`${styles.section} ${styles.faqWrap}`}>
+          <div>
+            <h2 className={styles.h2}>Questions stores ask us</h2>
+            <p className={styles.muted}>
+              Something else on your mind? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and a person
+              will reply.
+            </p>
+          </div>
           <div className={styles.faq}>
             {FAQ.map((f) => (
               <details key={f.q}>
@@ -546,60 +492,42 @@ export default function Landing() {
 
         {/* Call to action */}
         <section className={styles.section}>
-          <div className={`${styles.card} ${styles.cta}`}>
-            <h2>
-              Stop chasing <span className={styles.gradA}>COD orders</span> by phone
-            </h2>
-            <p>Let MaxFlow confirm them on WhatsApp while you focus on growing your store.</p>
-            <a className={styles.btnLg} href={EARLY_ACCESS}>
-              Get early access <span aria-hidden="true">→</span>
-            </a>
-            {showForm && (
-              <Form id="login" className={styles.login} method="post" action="/auth/login">
-                <label htmlFor="shop">Already using MaxFlow? Open your dashboard</label>
-                <div>
-                  <input id="shop" type="text" name="shop" placeholder="your-store.myshopify.com" autoComplete="off" />
-                  <button type="submit">Log in</button>
-                </div>
-              </Form>
-            )}
+          <div className={styles.cta}>
+            <div>
+              <h2 className={styles.h2}>Stop chasing COD orders by phone</h2>
+              <p>Let MaxFlow confirm them on WhatsApp while you get on with running your store.</p>
+              <a className={styles.btnLg} href={EARLY_ACCESS}>
+                Get early access
+              </a>
+              {showForm && (
+                <Form id="login" className={styles.login} method="post" action="/auth/login">
+                  <label htmlFor="shop">Already using MaxFlow? Open your dashboard</label>
+                  <div>
+                    <input id="shop" type="text" name="shop" placeholder="your-store.myshopify.com" autoComplete="off" />
+                    <button type="submit">Log in</button>
+                  </div>
+                </Form>
+              )}
+            </div>
+            <SelfieDoodle className={styles.ctaDoodle} ink="#1c1917" accent="#16a34a" />
           </div>
         </section>
       </main>
 
       <footer className={styles.footer}>
-        <div className={styles.footerGrid}>
-          <div>
-            <a className={styles.brand} href="#top">
-              <img className={styles.logo} src="/logo.svg" alt="" width={32} height={32} />
-          <span>
-            Max<span className={styles.green}>Flow</span>
-          </span>
-            </a>
-            <p>WhatsApp automation for Shopify stores in Pakistan.</p>
-          </div>
-          <div>
-            <h4>Product</h4>
-            <a href="#how">How it works</a>
-            <a href="#features">Features</a>
-            <a href="#pricing">Pricing</a>
-          </div>
-          <div>
-            <h4>Help</h4>
-            <a href="#faq">FAQ</a>
-            <a href={`mailto:${CONTACT_EMAIL}`}>Contact</a>
-          </div>
-          <div>
-            <h4>Contact</h4>
-            <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
-          </div>
+        <div>
+          <Brand />
+          <p>WhatsApp automation for Shopify stores in Pakistan.</p>
         </div>
-        <p className={styles.copy}>© {new Date().getFullYear()} MaxFlow. All rights reserved.</p>
+        <nav aria-label="Footer">
+          <a href="#how">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+          <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+        </nav>
+        <p className={styles.copy}>© {new Date().getFullYear()} MaxFlow</p>
       </footer>
-
-      <a className={styles.toTop} href="#top" aria-label="Back to top">
-        <Icon name="arrowUp" />
-      </a>
     </div>
   );
 }

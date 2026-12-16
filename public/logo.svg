@@ -1,11 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="MaxFlow">
-  <defs>
-    <linearGradient id="mf-tile" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#4ade80"/>
-      <stop offset="1" stop-color="#15803d"/>
-    </linearGradient>
-  </defs>
-  <rect width="32" height="32" rx="9" fill="url(#mf-tile)"/>
+  <rect width="32" height="32" rx="9" fill="#15803d"/>
   <path d="M16 7.5c-4.97 0-9 3.47-9 7.75 0 2.2 1.07 4.18 2.79 5.59L9 25l4.4-2.2c.83.2 1.7.3 2.6.3 4.97 0 9-3.47 9-7.85S20.97 7.5 16 7.5Z" fill="#fff"/>
   <path d="m12.2 15.5 2.7 2.7 5-5.3" fill="none" stroke="#15803d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
