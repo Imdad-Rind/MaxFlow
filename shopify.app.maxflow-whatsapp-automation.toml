@@ -1,0 +1,52 @@
+# Production app for wearfits.store, in the Wearfits organization (installs directly, no billing).
+# Hosted at https://maxfloww.cloud on Lightsail. Push changes with: shopify app deploy --config maxflow-whatsapp-automation
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "f6ba7fe198e3269469b6995b9c3149e5"
+name = "MaxFlow: Whatsapp automation"
+application_url = "https://maxfloww.cloud"
+embedded = true
+
+[access_scopes]
+scopes = "read_orders,write_orders,read_customers,read_fulfillments,read_products"
+
+[auth]
+redirect_urls = [ "https://maxfloww.cloud/auth/callback", "https://maxfloww.cloud/auth/shopify/callback", "https://maxfloww.cloud/api/auth/callback" ]
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = [ "app/uninstalled" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/scopes_update"
+  topics = [ "app/scopes_update" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/orders/create"
+  topics = [ "orders/create" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/orders/fulfilled"
+  topics = [ "orders/fulfilled" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/checkouts"
+  topics = [ "checkouts/create", "checkouts/update" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/fulfillment_events/create"
+  topics = [ "fulfillment_events/create" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app_subscriptions/update"
+  topics = [ "app_subscriptions/update" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/compliance"
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+
+[build]
+automatically_update_urls_on_dev = false # production URLs never change on `app dev`

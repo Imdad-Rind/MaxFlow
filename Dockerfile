@@ -1,4 +1,5 @@
-FROM node:22-alpine
+# Same Node (and npm 11) as development: npm 10 rejects package-lock.json written by npm 11.
+FROM node:24-alpine
 RUN apk add --no-cache openssl
 
 EXPOSE 3000
