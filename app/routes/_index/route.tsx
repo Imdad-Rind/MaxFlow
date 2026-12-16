@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import type { LinksFunction, LoaderFunctionArgs, MetaFunction } from "react-router";
 import { redirect, Form, useLoaderData } from "react-router";
 
@@ -121,6 +121,46 @@ const Arrow = ({ className }: { className?: string }) => (
   </svg>
 );
 
+// Phone chrome for the hero chat. Outline icons have `line: true`.
+const WA: Record<string, { d: string; line?: boolean }> = {
+  signal: { d: "M2 22h20V2z" },
+  wifi: { d: "M12 20 1 7.2A16.5 16.5 0 0 1 12 3a16.5 16.5 0 0 1 11 4.2z" },
+  battery: { d: "M15 4h-1.5V2h-3v2H9a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1z" },
+  back: { d: "M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z" },
+  video: { d: "M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11z" },
+  call: { d: "M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z" },
+  more: { d: "M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" },
+  lock: { d: "M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 0 1 4 0v2h-4z" },
+  read: { d: "M1.5 12.5l4 4 9-10M9 15.5l1 1 9-10", line: true },
+  emoji: { d: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01", line: true },
+  clip: { d: "M20 11.5l-8.2 8.2a5.3 5.3 0 0 1-7.5-7.5l8.3-8.3a3.5 3.5 0 0 1 5 5l-8.2 8.2a1.8 1.8 0 0 1-2.5-2.5L14.5 7", line: true },
+  camera: { d: "M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4zm3 13a4 4 0 1 1 0-8 4 4 0 0 1 0 8z" },
+  mic: { d: "M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1a7 7 0 0 0 6-6.9z" },
+};
+
+function WaIcon({ name }: { name: keyof typeof WA }) {
+  const { d, line } = WA[name];
+  return (
+    <svg className={styles.wa} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={d} {...(line ? { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const } : { fill: "currentColor" })} />
+    </svg>
+  );
+}
+
+// Courier apps on the Shopify App Store. MaxFlow reads what they write to the Shopify order.
+// Logos in public/couriers are one-colour copies of each app's App Store icon.
+// Trax's icon is a symbol only, so its name is shown beside it. `h` evens out how big
+// each logo looks: wide ones are shorter.
+const COURIERS = [
+  { name: "PostEx", logo: "postex", h: 24, url: "https://apps.shopify.com/postex-official" },
+  { name: "TCS", logo: "tcs", h: 31, url: "https://apps.shopify.com/tcs-courier-pakistan" },
+  { name: "Leopards", logo: "leopards", h: 32, url: "https://apps.shopify.com/leopards-courier-pakistan" },
+  { name: "Trax", logo: "trax", h: 28, url: "https://apps.shopify.com/trax-pakistan", markOnly: true },
+  { name: "M&P", logo: "mnp", h: 31, url: "https://apps.shopify.com/mnp-courier-pakistan" },
+  { name: "BlueEx", logo: "blueex", h: 29, url: "https://apps.shopify.com/blueex-courier-pakistan" },
+];
+const MORE_COURIERS = "https://apps.shopify.com/universal-courier-pakistan";
+
 const STEPS = [
   { title: "Install", text: "Add MaxFlow to your Shopify store. It opens right inside your Shopify admin." },
   { title: "Scan the QR code", text: "Link your store's WhatsApp number, the same way you link WhatsApp Web." },
@@ -230,8 +270,24 @@ function Brand() {
   );
 }
 
+// React Router treats a click on an in-page #link as a navigation and restores an
+// old scroll position, so every other link landed in the wrong place. Scroll ourselves.
+function jumpToSection(e: MouseEvent) {
+  const href = (e.target as HTMLElement).closest("a")?.getAttribute("href");
+  const target = href?.startsWith("#") && document.getElementById(href.slice(1));
+  if (!target) return;
+  e.preventDefault();
+  target.scrollIntoView();
+  history.replaceState(history.state, "", href);
+}
+
 export default function Landing() {
   const { showForm } = useLoaderData<typeof loader>();
+
+  useEffect(() => {
+    document.addEventListener("click", jumpToSection);
+    return () => document.removeEventListener("click", jumpToSection);
+  }, []);
 
   return (
     <div className={styles.page} id="top">
@@ -240,6 +296,7 @@ export default function Landing() {
         <nav className={styles.navLinks} aria-label="Main">
           <a href="#how">How it works</a>
           <a href="#features">Features</a>
+          <a href="#couriers">Couriers</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
         </nav>
@@ -295,16 +352,30 @@ export default function Landing() {
 
           <figure className={styles.phoneWrap}>
             <div className={styles.phone} role="img" aria-label="Example WhatsApp chat: the store asks the customer to confirm order 1042, she replies 1, and the store thanks her.">
-              <div className={styles.chatHead}>
-                <span className={styles.avatar} aria-hidden="true">
-                  W
+              <div className={styles.statusBar} aria-hidden="true">
+                <span>2:15</span>
+                <span className={styles.statusIcons}>
+                  <WaIcon name="signal" />
+                  <WaIcon name="wifi" />
+                  <WaIcon name="battery" />
                 </span>
-                <div>
+              </div>
+              <div className={styles.chatHead} aria-hidden="true">
+                <WaIcon name="back" />
+                <span className={styles.avatar}>W</span>
+                <div className={styles.chatWho}>
                   <strong>Wearfits</strong>
                   <small>online</small>
                 </div>
+                <WaIcon name="video" />
+                <WaIcon name="call" />
+                <WaIcon name="more" />
               </div>
-              <div className={styles.chat}>
+              <div className={styles.chat} aria-hidden="true">
+                <span className={styles.dateChip}>Today</span>
+                <span className={styles.e2e}>
+                  <WaIcon name="lock" /> Messages are end-to-end encrypted.
+                </span>
                 <p className={styles.bubbleIn}>
                   Assalam o Alaikum Ayesha! Aap ka order #1042 (PKR 3,450) mil gaya hai.
                   <br />
@@ -312,15 +383,29 @@ export default function Landing() {
                   <b>1</b> likhein = Confirm
                   <br />
                   <b>2</b> likhein = Cancel
-                  <time>2:14 pm</time>
+                  <span className={styles.meta}>2:14 pm</span>
                 </p>
                 <p className={styles.bubbleOut}>
-                  1<time>2:15 pm ✓✓</time>
+                  1
+                  <span className={styles.meta}>
+                    2:15 pm <WaIcon name="read" />
+                  </span>
                 </p>
                 <p className={styles.bubbleIn}>
                   Shukriya! Aap ka order #1042 confirm ho gaya hai. 🙏
-                  <time>2:15 pm</time>
+                  <span className={styles.meta}>2:15 pm</span>
                 </p>
+              </div>
+              <div className={styles.composer} aria-hidden="true">
+                <span className={styles.field}>
+                  <WaIcon name="emoji" />
+                  <span>Message</span>
+                  <WaIcon name="clip" />
+                  <WaIcon name="camera" />
+                </span>
+                <span className={styles.mic}>
+                  <WaIcon name="mic" />
+                </span>
               </div>
             </div>
             <figcaption className={styles.note}>
@@ -366,6 +451,37 @@ export default function Landing() {
               </li>
             ))}
           </ul>
+        </section>
+
+        {/* Couriers: each links to its app on the Shopify App Store */}
+        <section id="couriers" className={styles.section}>
+          <div className={styles.couriersHead}>
+            <h2 className={styles.h2}>Works with the couriers you already use</h2>
+            <p className={styles.lead}>
+              Keep your courier app. When it adds tracking or a delivery update to the Shopify order, MaxFlow tells your customer on WhatsApp.
+            </p>
+          </div>
+          <ul className={styles.couriers}>
+            {COURIERS.map((c) => (
+              <li key={c.name}>
+                <a href={c.url} target="_blank" rel="noopener noreferrer">
+                  <span className={styles.courierLogo}>
+                    <img src={`/couriers/${c.logo}.png`} alt={c.markOnly ? "" : c.name} height={c.h} />
+                    {c.markOnly && <strong>{c.name}</strong>}
+                  </span>
+                  <span>
+                    Install on Shopify <span aria-hidden="true">↗</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p className={styles.couriersMore}>
+            Using Call Courier, Daewoo or another service?{" "}
+            <a className={styles.arrowLink} href={MORE_COURIERS} target="_blank" rel="noopener noreferrer">
+              See a multi-courier app <span aria-hidden="true">↗</span>
+            </a>
+          </p>
         </section>
 
         {/* Why: the illustrations carry this section */}
@@ -522,6 +638,7 @@ export default function Landing() {
         <nav aria-label="Footer">
           <a href="#how">How it works</a>
           <a href="#features">Features</a>
+          <a href="#couriers">Couriers</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>

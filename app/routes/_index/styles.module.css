@@ -184,6 +184,8 @@
 }
 
 .navLinks a {
+  padding: 0.6rem 0;
+  white-space: nowrap;
   text-decoration: none;
 }
 
@@ -281,25 +283,68 @@
   border-radius: 34px;
   background: #efeae2;
   box-shadow: 0 24px 48px -24px rgba(28, 25, 23, 0.35);
+  /* Phones render WhatsApp in the system font, not the page font. */
+  font-family: Roboto, "Segoe UI", system-ui, -apple-system, Helvetica, Arial, sans-serif;
+}
+
+.wa {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.statusBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.35rem 1rem 0.2rem;
+  background: #008069;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.statusIcons {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.statusIcons .wa {
+  width: 13px;
+  height: 13px;
 }
 
 .chatHead {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.85rem 1rem;
-  background: #075e54;
+  gap: 0.55rem;
+  padding: 0.45rem 0.75rem 0.6rem 0.5rem;
+  background: #008069;
   color: #fff;
   line-height: 1.2;
 }
 
-.chatHead strong,
-.chatHead small {
+.chatWho {
+  flex: 1;
+  min-width: 0;
+}
+
+.chatWho strong,
+.chatWho small {
   display: block;
 }
 
-.chatHead small {
+.chatWho strong {
+  font-weight: 500;
+}
+
+.chatWho small {
+  font-size: 0.75rem;
   opacity: 0.85;
+}
+
+.chatHead > .wa:not(:first-child) {
+  margin-left: 0.55rem;
 }
 
 .avatar {
@@ -307,47 +352,158 @@
   place-items: center;
   width: 36px;
   height: 36px;
+  flex: none;
   border-radius: 50%;
-  background: #fff;
-  color: #075e54;
-  font-weight: 800;
+  background: #dfe5e7;
+  color: #54656f;
+  font-weight: 700;
 }
 
 .chat {
   display: grid;
-  gap: 0.5rem;
-  padding: 1rem 0.85rem 1.4rem;
-  font-size: 0.9rem;
-  line-height: 1.45;
+  gap: 0.35rem;
+  padding: 0.6rem 0.7rem 0.9rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
   color: #111b21;
+  /* Faint doodle wallpaper, like the default chat background. */
+  background-color: #efeae2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' fill='none' stroke='%23d9d1c4' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='20' cy='22' r='7'/%3E%3Cpath d='M70 14l8 8-8 8-8-8zM98 70c6-8 14-8 16 0M30 84l10 14M40 84 30 98M78 104h14M85 97v14M8 56c6 4 12 4 18 0M100 30a6 6 0 1 0 0 1M58 62l6-10 6 10z'/%3E%3C/svg%3E");
+}
+
+.dateChip,
+.e2e {
+  justify-self: center;
+  border-radius: 7px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.dateChip {
+  padding: 0.2rem 0.6rem;
+  background: #fff;
+  color: #54656f;
+}
+
+.e2e {
+  max-width: 88%;
+  margin-bottom: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  background: #ffeecd;
+  color: #54656f;
+}
+
+.e2e .wa {
+  width: 10px;
+  height: 10px;
+  vertical-align: -1px;
 }
 
 .bubbleIn,
 .bubbleOut {
-  max-width: 85%;
-  padding: 0.45rem 0.6rem 0.3rem;
-  border-radius: 8px;
+  position: relative;
+  max-width: 82%;
+  margin: 0;
+  padding: 0.35rem 0.5rem 0.4rem 0.55rem;
+  border-radius: 7.5px;
   box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
 }
 
 .bubbleIn {
   justify-self: start;
   background: #fff;
-  border-top-left-radius: 0;
 }
 
 .bubbleOut {
   justify-self: end;
   background: #d9fdd3;
+}
+
+/* Tails on the first bubble of each side. */
+.bubbleIn:first-of-type,
+.bubbleOut {
+  border-top-left-radius: 0;
+}
+
+.bubbleOut {
+  border-top-left-radius: 7.5px;
   border-top-right-radius: 0;
 }
 
-.chat time {
-  display: block;
-  margin-top: 0.15rem;
+.bubbleIn:first-of-type::before,
+.bubbleOut::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 8px;
+  height: 13px;
+}
+
+.bubbleIn:first-of-type::before {
+  left: -8px;
+  background: #fff;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.bubbleOut::before {
+  right: -8px;
+  background: #d9fdd3;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+/* Time sits inside the bubble on the last line, as in WhatsApp. */
+.meta {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  margin: 0.45rem 0 -0.3rem 0.7rem;
   color: #667781;
-  font-size: 0.7rem;
-  text-align: right;
+  font-size: 0.68rem;
+  line-height: 1;
+}
+
+.meta .wa {
+  width: 16px;
+  height: 16px;
+  color: #53bdeb;
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.45rem 0.55rem;
+  background: #efeae2;
+}
+
+.field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #8696a0;
+  font-size: 0.88rem;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+
+.field > span {
+  flex: 1;
+}
+
+.mic {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 50%;
+  background: #00a884;
+  color: #fff;
 }
 
 .note {
@@ -828,10 +984,93 @@
   font-size: 0.85rem;
 }
 
+/* Couriers */
+.couriersHead {
+  max-width: 40rem;
+}
+
+.couriers {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.75rem;
+  margin-top: 2.5rem !important;
+  padding: 0;
+  list-style: none;
+}
+
+.couriers a {
+  display: grid;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 1.1rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.couriers a:hover {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.courierLogo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 36px;
+}
+
+.courierLogo img {
+  width: auto;
+  max-width: 100%;
+  opacity: 0.8;
+  transition: opacity 0.15s;
+}
+
+.couriers a:hover img {
+  opacity: 1;
+}
+
+.courierLogo strong {
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+.couriers a > span {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.couriersMore {
+  margin-top: 1.5rem !important;
+  color: var(--muted);
+}
+
 /* Tablet */
 @media (max-width: 1024px) {
+  :global(html) {
+    scroll-padding-top: 7.5rem; /* the nav is two rows here */
+  }
+
+  /* Links move to their own row under the logo and scroll sideways if they do not fit. */
+  .nav {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: 0;
+  }
+
   .navLinks {
-    display: none;
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    gap: 1.5rem;
+    scrollbar-width: none;
+  }
+
+  .couriers {
+    grid-template-columns: repeat(3, 1fr);
   }
 
   .hero,
@@ -874,6 +1113,10 @@
 
 /* Phone */
 @media (max-width: 640px) {
+  .couriers {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
   .page {
     font-size: 1rem;
   }
