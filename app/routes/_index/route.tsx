@@ -5,7 +5,7 @@ import { redirect, Form, useLoaderData } from "react-router";
 import { login } from "../../shopify.server";
 
 import { CoffeeDoodle, SelfieDoodle, SittingReadingDoodle, UnboxingDoodle } from "./doodles";
-import { CourierCards, MORE_COURIERS } from "../../couriers";
+import { CourierMarquee } from "../../couriers";
 import styles from "./styles.module.css";
 
 // Shown on the page for sales and support. Make sure this mailbox exists before sharing the site.
@@ -282,9 +282,9 @@ export default function Landing() {
       <header className={styles.nav}>
         <Brand />
         <nav className={styles.navLinks} aria-label="Main">
+          <a href="#couriers">Couriers</a>
           <a href="#how">How it works</a>
           <a href="#features">Features</a>
-          <a href="#couriers">Couriers</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
         </nav>
@@ -403,6 +403,18 @@ export default function Landing() {
           </figure>
         </section>
 
+        {/* Couriers: a moving strip of logos, no links */}
+        <section id="couriers" className={styles.section}>
+          <div className={styles.couriersHead}>
+            <h2 className={styles.h2}>Works with the couriers you already use</h2>
+            <p className={styles.lead}>
+              Keep your courier app. When it adds tracking or a delivery update to the Shopify order, MaxFlow tells your customer on WhatsApp.
+            </p>
+          </div>
+          <CourierMarquee />
+          <p className={styles.couriersMore}>And 50+ more through multi-courier apps.</p>
+        </section>
+
         {/* How it works: a plain numbered list */}
         <section id="how" className={styles.section}>
           <h2 className={styles.h2}>Up and running in about five minutes</h2>
@@ -439,23 +451,6 @@ export default function Landing() {
               </li>
             ))}
           </ul>
-        </section>
-
-        {/* Couriers: each links to its app on the Shopify App Store */}
-        <section id="couriers" className={styles.section}>
-          <div className={styles.couriersHead}>
-            <h2 className={styles.h2}>Works with the couriers you already use</h2>
-            <p className={styles.lead}>
-              Keep your courier app. When it adds tracking or a delivery update to the Shopify order, MaxFlow tells your customer on WhatsApp.
-            </p>
-          </div>
-          <CourierCards className={styles.couriers} />
-          <p className={styles.couriersMore}>
-            Using a different courier?{" "}
-            <a className={styles.arrowLink} href={MORE_COURIERS} target="_blank" rel="noopener noreferrer">
-              See a multi-courier app <span aria-hidden="true">↗</span>
-            </a>
-          </p>
         </section>
 
         {/* Why: the illustrations carry this section */}
@@ -610,9 +605,9 @@ export default function Landing() {
           <p>WhatsApp automation for Shopify stores in Pakistan.</p>
         </div>
         <nav aria-label="Footer">
+          <a href="#couriers">Couriers</a>
           <a href="#how">How it works</a>
           <a href="#features">Features</a>
-          <a href="#couriers">Couriers</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>

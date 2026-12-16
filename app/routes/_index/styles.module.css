@@ -400,8 +400,9 @@
   vertical-align: -1px;
 }
 
-.bubbleIn,
-.bubbleOut {
+/* .chat in front so this beats the page's reset (.page p { padding: 0 }). */
+.chat .bubbleIn,
+.chat .bubbleOut {
   position: relative;
   max-width: 82%;
   margin: 0;
@@ -420,18 +421,18 @@
   background: #d9fdd3;
 }
 
-/* Tails on the first bubble of each side. */
+/* Tails on the first bubble of each run. */
 .bubbleIn:first-of-type,
-.bubbleOut {
+.bubbleOut + .bubbleIn {
   border-top-left-radius: 0;
 }
 
 .bubbleOut {
-  border-top-left-radius: 7.5px;
   border-top-right-radius: 0;
 }
 
 .bubbleIn:first-of-type::before,
+.bubbleOut + .bubbleIn::before,
 .bubbleOut::before {
   content: "";
   position: absolute;
@@ -440,7 +441,8 @@
   height: 13px;
 }
 
-.bubbleIn:first-of-type::before {
+.bubbleIn:first-of-type::before,
+.bubbleOut + .bubbleIn::before {
   left: -8px;
   background: #fff;
   clip-path: polygon(0 0, 100% 0, 100% 100%);
@@ -452,16 +454,31 @@
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
-/* Time sits inside the bubble on the last line, as in WhatsApp. */
+/* Time sits in the bubble's bottom-right corner, as in WhatsApp. An invisible spacer
+   at the end of the text keeps room for it: on the last line if it fits, else below. */
 .meta {
-  float: right;
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.3rem;
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  margin: 0.45rem 0 -0.3rem 0.7rem;
   color: #667781;
   font-size: 0.68rem;
   line-height: 1;
+  white-space: nowrap;
+}
+
+.bubbleIn::after,
+.bubbleOut::after {
+  content: "";
+  display: inline-block;
+  width: 3.4rem;
+  height: 0.6rem;
+}
+
+.bubbleOut::after {
+  width: 4.5rem; /* room for the read ticks too */
 }
 
 .meta .wa {
@@ -987,17 +1004,14 @@
 /* Couriers */
 .couriersHead {
   max-width: 40rem;
+  margin-bottom: 2.5rem;
 }
 
-/* Card styles live in app/couriers.module.css; this only sets the columns. */
-.couriers {
-  grid-template-columns: repeat(5, 1fr);
-  margin-top: 2.5rem !important;
-}
-
+/* The logo strip's styles live in app/couriers.module.css. */
 .couriersMore {
   margin-top: 1.5rem !important;
   color: var(--muted);
+  text-align: center;
 }
 
 /* Tablet */
@@ -1019,10 +1033,6 @@
     overflow-x: auto;
     gap: 1.5rem;
     scrollbar-width: none;
-  }
-
-  .couriers {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 
   .hero,
@@ -1065,10 +1075,6 @@
 
 /* Phone */
 @media (max-width: 640px) {
-  .couriers {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .page {
     font-size: 1rem;
   }

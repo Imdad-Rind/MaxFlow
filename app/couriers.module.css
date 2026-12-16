@@ -1,37 +1,5 @@
-/* Courier cards, shared by the landing page and the app. Selectors are one step more
-   specific than the landing page's resets (.page a, .page ul) so both look the same.
-   The grid itself uses :where() so a page's className can set its own columns. */
-:where(.grid) {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.grid li > a {
-  display: grid;
-  gap: 0.35rem;
-  min-height: 44px;
-  padding: 1.1rem 1rem;
-  border: 1px solid #e7e5e4;
-  border-radius: 12px;
-  background: #fff;
-  color: #1c1917;
-  text-decoration: none;
-  transition: border-color 0.15s, background-color 0.15s;
-}
-
-.grid li > a:hover {
-  border-color: #15803d;
-  background: #e8f5ec;
-}
-
-.grid li > a:focus-visible {
-  outline: 3px solid #15803d;
-  outline-offset: 2px;
-}
+/* Courier logo strip, shared by the landing page and the app. Selectors are one step
+   more specific than the landing page's resets (.page ul) so both look the same. */
 
 /* Logos are light grey, not brand colours, and darken a little on hover. */
 .logo {
@@ -41,10 +9,6 @@
   height: 36px;
   opacity: 0.45;
   transition: opacity 0.15s;
-}
-
-.grid li > a:hover .logo {
-  opacity: 0.75;
 }
 
 .logo img {
@@ -57,14 +21,68 @@
   letter-spacing: -0.01em;
 }
 
-.install {
-  color: #57534e;
-  font-size: 0.8rem;
+/* The edges fade out so logos slide in and out softly. */
+.marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+
+.marquee .track {
+  display: flex;
+  width: max-content;
+  animation: slide 40s linear infinite;
+}
+
+.marquee:hover .track {
+  animation-play-state: paused;
+}
+
+.marquee .track ul {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.marquee .track li {
+  display: flex;
+  align-items: center;
+  padding: 0 2.5rem;
+}
+
+.marquee .logo:hover {
+  opacity: 0.8;
+}
+
+@keyframes slide {
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .grid li > a,
   .logo {
     transition: none;
+  }
+
+  .marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .marquee .track {
+    width: auto;
+    animation: none;
+  }
+
+  .marquee .track ul {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 1.5rem;
+  }
+
+  .marquee .track ul[aria-hidden] {
+    display: none;
   }
 }
