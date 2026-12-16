@@ -1,0 +1,70 @@
+/* Courier cards, shared by the landing page and the app. Selectors are one step more
+   specific than the landing page's resets (.page a, .page ul) so both look the same.
+   The grid itself uses :where() so a page's className can set its own columns. */
+:where(.grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.grid li > a {
+  display: grid;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 1.1rem 1rem;
+  border: 1px solid #e7e5e4;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c1917;
+  text-decoration: none;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.grid li > a:hover {
+  border-color: #15803d;
+  background: #e8f5ec;
+}
+
+.grid li > a:focus-visible {
+  outline: 3px solid #15803d;
+  outline-offset: 2px;
+}
+
+/* Logos are light grey, not brand colours, and darken a little on hover. */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 36px;
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+
+.grid li > a:hover .logo {
+  opacity: 0.75;
+}
+
+.logo img {
+  width: auto;
+  max-width: 100%;
+}
+
+.logo strong {
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+.install {
+  color: #57534e;
+  font-size: 0.8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid li > a,
+  .logo {
+    transition: none;
+  }
+}

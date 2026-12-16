@@ -7,6 +7,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { monthStart, STARTER, waPhone } from "../cod";
+import { CourierCards, MORE_COURIERS } from "../couriers";
 import { broadcast, connectWhatsapp, disconnectWhatsapp, requirePlan, send, syncWebhook, tick, whatsappStatus } from "../maxflow.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -337,6 +338,24 @@ export default function Index() {
             </s-button>
           </s-stack>
         </save.Form>
+      </s-section>
+
+      <s-section slot="aside" heading="Courier apps">
+        <s-stack gap="base">
+          <s-paragraph>
+            Customers get a WhatsApp message when an order ships. If your courier app also adds out for delivery,
+            delivered or missed delivery to the Shopify order, they get those too. These courier apps are on the Shopify
+            App Store. Pick yours to install it:
+          </s-paragraph>
+          <CourierCards />
+          <s-text color="subdued">
+            Using a different courier?{" "}
+            <s-link href={MORE_COURIERS} target="_blank">
+              Universal Courier Pakistan
+            </s-link>{" "}
+            books with 50+ couriers.
+          </s-text>
+        </s-stack>
       </s-section>
 
       <s-section slot="aside" heading="Send a test message">

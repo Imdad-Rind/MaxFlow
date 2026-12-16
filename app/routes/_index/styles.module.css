@@ -989,58 +989,10 @@
   max-width: 40rem;
 }
 
+/* Card styles live in app/couriers.module.css; this only sets the columns. */
 .couriers {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 0.75rem;
+  grid-template-columns: repeat(5, 1fr);
   margin-top: 2.5rem !important;
-  padding: 0;
-  list-style: none;
-}
-
-.couriers a {
-  display: grid;
-  gap: 0.35rem;
-  min-height: 44px;
-  padding: 1.1rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  color: var(--ink);
-  text-decoration: none;
-  transition: border-color 0.15s, background-color 0.15s;
-}
-
-.couriers a:hover {
-  border-color: var(--green);
-  background: var(--green-soft);
-}
-
-.courierLogo {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  height: 36px;
-}
-
-.courierLogo img {
-  width: auto;
-  max-width: 100%;
-  opacity: 0.8;
-  transition: opacity 0.15s;
-}
-
-.couriers a:hover img {
-  opacity: 1;
-}
-
-.courierLogo strong {
-  font-size: 1.15rem;
-  letter-spacing: -0.01em;
-}
-
-.couriers a > span {
-  color: var(--muted);
-  font-size: 0.8rem;
 }
 
 .couriersMore {
@@ -1070,7 +1022,7 @@
   }
 
   .couriers {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 
   .hero,

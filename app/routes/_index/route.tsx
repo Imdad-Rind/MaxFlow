@@ -5,6 +5,7 @@ import { redirect, Form, useLoaderData } from "react-router";
 import { login } from "../../shopify.server";
 
 import { CoffeeDoodle, SelfieDoodle, SittingReadingDoodle, UnboxingDoodle } from "./doodles";
+import { CourierCards, MORE_COURIERS } from "../../couriers";
 import styles from "./styles.module.css";
 
 // Shown on the page for sales and support. Make sure this mailbox exists before sharing the site.
@@ -147,19 +148,6 @@ function WaIcon({ name }: { name: keyof typeof WA }) {
   );
 }
 
-// Courier apps on the Shopify App Store. MaxFlow reads what they write to the Shopify order.
-// Logos in public/couriers are one-colour copies of each app's App Store icon.
-// Trax's icon is a symbol only, so its name is shown beside it. `h` evens out how big
-// each logo looks: wide ones are shorter.
-const COURIERS = [
-  { name: "PostEx", logo: "postex", h: 24, url: "https://apps.shopify.com/postex-official" },
-  { name: "TCS", logo: "tcs", h: 31, url: "https://apps.shopify.com/tcs-courier-pakistan" },
-  { name: "Leopards", logo: "leopards", h: 32, url: "https://apps.shopify.com/leopards-courier-pakistan" },
-  { name: "Trax", logo: "trax", h: 28, url: "https://apps.shopify.com/trax-pakistan", markOnly: true },
-  { name: "M&P", logo: "mnp", h: 31, url: "https://apps.shopify.com/mnp-courier-pakistan" },
-  { name: "BlueEx", logo: "blueex", h: 29, url: "https://apps.shopify.com/blueex-courier-pakistan" },
-];
-const MORE_COURIERS = "https://apps.shopify.com/universal-courier-pakistan";
 
 const STEPS = [
   { title: "Install", text: "Add MaxFlow to your Shopify store. It opens right inside your Shopify admin." },
@@ -461,23 +449,9 @@ export default function Landing() {
               Keep your courier app. When it adds tracking or a delivery update to the Shopify order, MaxFlow tells your customer on WhatsApp.
             </p>
           </div>
-          <ul className={styles.couriers}>
-            {COURIERS.map((c) => (
-              <li key={c.name}>
-                <a href={c.url} target="_blank" rel="noopener noreferrer">
-                  <span className={styles.courierLogo}>
-                    <img src={`/couriers/${c.logo}.png`} alt={c.markOnly ? "" : c.name} height={c.h} />
-                    {c.markOnly && <strong>{c.name}</strong>}
-                  </span>
-                  <span>
-                    Install on Shopify <span aria-hidden="true">↗</span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
+          <CourierCards className={styles.couriers} />
           <p className={styles.couriersMore}>
-            Using Call Courier, Daewoo or another service?{" "}
+            Using a different courier?{" "}
             <a className={styles.arrowLink} href={MORE_COURIERS} target="_blank" rel="noopener noreferrer">
               See a multi-courier app <span aria-hidden="true">↗</span>
             </a>
