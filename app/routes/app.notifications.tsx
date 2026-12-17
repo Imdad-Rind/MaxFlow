@@ -107,7 +107,7 @@ function Editor({ k, m, note }: { k: string; m: Msg; note?: string }) {
   if (!open)
     return (
       <s-stack direction="inline" gap="small-200" alignItems="center">
-        <s-button variant="tertiary" onClick={() => setOpen(true)}>
+        <s-button variant="tertiary" icon="edit" onClick={() => setOpen(true)}>
           Edit message
         </s-button>
         {m.custom && <s-badge tone="info">Your text</s-badge>}
@@ -116,6 +116,13 @@ function Editor({ k, m, note }: { k: string; m: Msg; note?: string }) {
   return (
     <s-box padding="base" background="subdued" borderRadius="base">
       <s-stack gap="small-200">
+        <s-stack direction="inline" justifyContent="space-between" alignItems="center">
+          <s-text type="strong">Edit message</s-text>
+          {/* Closing drops unsaved changes: a closed editor sends nothing, so the saved text stays. */}
+          <s-button variant="tertiary" icon="x" accessibilityLabel="Close editor" onClick={() => setOpen(false)}>
+            Close
+          </s-button>
+        </s-stack>
         <s-text-area
           label="Message"
           name={`text.${k}`}
