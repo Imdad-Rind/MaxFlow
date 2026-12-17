@@ -7,7 +7,7 @@ application_url = "https://example.com"
 embedded = true
 
 [access_scopes]
-scopes = "read_orders,write_orders,read_customers,read_fulfillments,read_products"
+scopes = "read_orders,write_orders,read_customers,write_customers,read_fulfillments,write_fulfillments,read_products"
 
 [auth]
 redirect_urls = [ "https://example.com/api/auth" ]
@@ -28,8 +28,8 @@ api_version = "2026-10"
   topics = [ "orders/create" ]
 
   [[webhooks.subscriptions]]
-  uri = "/webhooks/orders/fulfilled"
-  topics = [ "orders/fulfilled" ]
+  uri = "/webhooks/fulfillments"
+  topics = [ "fulfillments/create", "fulfillments/update" ]
 
   [[webhooks.subscriptions]]
   uri = "/webhooks/checkouts"

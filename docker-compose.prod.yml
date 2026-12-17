@@ -14,7 +14,7 @@ services:
       SHOPIFY_APP_URL: ${SHOPIFY_APP_URL}
       SHOPIFY_API_KEY: ${SHOPIFY_API_KEY:?set SHOPIFY_API_KEY in .env}
       SHOPIFY_API_SECRET: ${SHOPIFY_API_SECRET:?set SHOPIFY_API_SECRET in .env}
-      SCOPES: read_orders,write_orders,read_customers,read_fulfillments,read_products
+      SCOPES: read_orders,write_orders,read_customers,write_customers,read_fulfillments,write_fulfillments,read_products
       DATABASE_URL: file:/data/maxflow.sqlite
       EVOLUTION_URL: http://evolution:8080
       EVOLUTION_API_KEY: ${EVOLUTION_API_KEY}

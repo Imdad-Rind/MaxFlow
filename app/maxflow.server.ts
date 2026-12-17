@@ -1,9 +1,11 @@
 // MaxFlow server logic: WhatsApp gateway calls (Evolution API), COD state machine, outbox scheduler and gateway webhooks.
 import crypto from "node:crypto";
-import type { Cart, CodOrder, Shop } from "@prisma/client";
+import type { Cart, CodOrder, Shipment, Shop } from "@prisma/client";
 import db from "./db.server";
 import { authenticate, unauthenticated } from "./shopify.server";
-import { fill, inbound, intent, isQuiet, monthStart, STARTER, waPhone, type MessageKey } from "./cod";
+import { fill, inbound, intent, isQuiet, monthStart, offerConsent, STARTER, waPhone, type MessageKey } from "./cod";
+import { canTrack, COURIERS, courierOf } from "./courier";
+import { classify, type Stage } from "./stage";
 
 const EVOLUTION = process.env.EVOLUTION_URL || "http://localhost:8080";
 const TAGS: Record<string, string> = {
@@ -143,9 +145,6 @@ export async function queue(s: Shop, m: Out & { key: string }) {
   }
 }
 
-export const optedOut = async (shop: string, phone: string) =>
-  !!(await db.optOut.findUnique({ where: { shop_phone: { shop, phone } } }));
-
 const say = (s: Shop, key: MessageKey, o: { name: string; customer?: string; total?: string }, extra = {}) =>
   fill(s.language, key, { store: s.storeName, order: o.name, customer: o.customer, total: o.total, ...extra });
 
@@ -157,8 +156,21 @@ async function shopifyAdmin(shop: string) {
 // Billing gate for every app page and action: without an active Starter subscription, Shopify's approval page opens.
 // Development stores (and BILLING_TEST=true) get test charges, which Shopify never bills.
 // SKIP_BILLING=true: our own custom-distribution app, which can't use the Billing API. Never set it on the public app.
+// The store's row, created on first open. App pages load in parallel, so a racing request may create it first.
+export async function shopRow({ admin, session }: Awaited<ReturnType<typeof authenticate.admin>>) {
+  const found = await db.shop.findUnique({ where: { shop: session.shop } });
+  if (found) return found;
+  const res = await admin.graphql(`#graphql
+    query maxflowShopName { shop { name } }`);
+  const storeName = (await res.json()).data?.shop?.name ?? "";
+  await db.shop.create({ data: { shop: session.shop, storeName, webhookSecret: crypto.randomBytes(24).toString("hex") } }).catch(() => null);
+  return db.shop.findUniqueOrThrow({ where: { shop: session.shop } });
+}
+
+// The gate for every app page and action: checks the subscription.
 export async function requirePlan(request: Request) {
   const ctx = await authenticate.admin(request);
+  await shopRow(ctx);
   if (process.env.SKIP_BILLING === "true") {
     await db.shop.updateMany({ where: { shop: ctx.session.shop }, data: { plan: STARTER.name } });
     return ctx;
@@ -236,15 +248,15 @@ async function tickShop(s: Shop) {
     take: SENDS_PER_MINUTE,
   });
   const carts = await db.cart.findMany({ where: { shop: s.shop, state: "WAITING", sendAt: { lte: new Date() } }, take: 20 });
+  await trackShipments(s).catch((e) => console.error("MaxFlow tracking", s.shop, e)); // queues stage messages
   const queuedCount = await db.message.count({ where: { shop: s.shop, status: "queued" } });
   if (!due.length && !carts.length && !queuedCount) return;
   // Disconnected phone: keep everything waiting instead of failing it; it goes out once the merchant reconnects.
   if ((await gatewayState(s)) !== "open") return;
 
+  // Order messages go to every customer who ordered; STOP only stops offers (carts, broadcasts).
   for (const o of due) {
-    if (await optedOut(s.shop, o.phone)) {
-      await finish(s, o, "REVIEW");
-    } else if (o.state === "PENDING") {
+    if (o.state === "PENDING") {
       const r = await send(s, { phone: o.phone, body: say(s, "ask", o), imageUrl: o.imageUrl, orderId: o.id });
       await db.codOrder.update({
         where: { id: o.id },
@@ -275,12 +287,199 @@ async function tickShop(s: Shop) {
   for (const m of queued) if ((await send(s, m, m.id)) === "queued") return;
 }
 
-// --- Cart recovery and broadcasts: marketing, so only for customers who opted in ---
-const subscribed = (p?: { whatsAppMarketingConsent?: { state?: string }; smsMarketingConsent?: { state?: string } } | null) =>
-  p?.whatsAppMarketingConsent?.state === "SUBSCRIBED" || p?.smsMarketingConsent?.state === "SUBSCRIBED";
+// --- Shipments: shipped, then each delivery stage, as in our WooCommerce plugin ---
+// The merchant's courier API keys, encrypted with a key derived from the app secret.
+const KEYS_KEY = crypto.createHash("sha256").update(`maxflow-couriers:${process.env.SHOPIFY_API_SECRET ?? ""}`).digest();
+type CourierKeys = Record<string, Record<string, string>>;
 
-async function customerConsent(shop: string, id?: string | null) {
-  if (!id) return false;
+export function sealKeys(keys: CourierKeys) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", KEYS_KEY, iv);
+  const data = Buffer.concat([c.update(JSON.stringify(keys)), c.final()]);
+  return [iv, c.getAuthTag(), data].map((b) => b.toString("base64")).join(".");
+}
+
+export function courierKeys(s: Shop): CourierKeys {
+  if (!s.courierKeys) return {};
+  try {
+    const [iv, tag, data] = s.courierKeys.split(".").map((p) => Buffer.from(p, "base64"));
+    const d = crypto.createDecipheriv("aes-256-gcm", KEYS_KEY, iv);
+    d.setAuthTag(tag);
+    return JSON.parse(Buffer.concat([d.update(data), d.final()]).toString());
+  } catch {
+    return {}; // the app secret changed: the merchant enters the keys again
+  }
+}
+
+const TRACK_EVERY_HOURS = 2; // ponytail: one pace for every courier; make it a setting if a courier rate-limits us
+const TRACK_DAYS = 90; // the plugin's default: stop asking the courier after this
+const WAIT_FOR_TRACKING_MS = 30 * 60_000; // a fulfillment without a tracking number usually gets one within minutes
+const DAY_MS = 86_400_000;
+const STAGE_MESSAGE: Partial<Record<Stage | "shipped", MessageKey>> = {
+  shipped: "shipped",
+  picked_up: "pickedUp",
+  at_destination: "atDestination",
+  out_for_delivery: "outForDelivery",
+  attempted: "attempted",
+  undelivered: "undelivered",
+  delivered: "delivered",
+};
+const RANK: Record<string, number> = { "": -1, shipped: 0, picked_up: 1, at_destination: 2, out_for_delivery: 3, attempted: 3, undelivered: 4, delivered: 5, returned: 5, cancelled: 5 };
+const FINAL = ["delivered", "returned", "cancelled"];
+
+// Creates or refreshes a parcel from Shopify, which has its courier, tracking number and link. Null = nothing to message.
+export async function syncShipment(shop: string, id: string): Promise<Shipment | null> {
+  const res = await (await shopifyAdmin(shop)).graphql(
+    `#graphql
+    query maxflowFulfillment($id: ID!) {
+      fulfillment(id: $id) {
+        status
+        trackingInfo(first: 1) { company number url }
+        order {
+          id
+          name
+          phone
+          totalOutstandingSet { shopMoney { amount currencyCode } }
+          shippingAddress { phone city }
+          billingAddress { phone }
+          customer { defaultPhoneNumber { phoneNumber } }
+        }
+      }
+    }`,
+    { variables: { id } },
+  );
+  const f = (await res.json()).data?.fulfillment;
+  if (!f?.order) return null;
+  if (["CANCELLED", "ERROR", "FAILURE"].includes(f.status)) {
+    await db.shipment.updateMany({ where: { id }, data: { done: true, checkAt: null } });
+    return null;
+  }
+  const o = f.order;
+  const phone = waPhone(o.phone || o.shippingAddress?.phone || o.billingAddress?.phone || o.customer?.defaultPhoneNumber?.phoneNumber);
+  if (!phone) return null;
+  const t = f.trackingInfo?.[0] ?? {};
+  const owed = o.totalOutstandingSet?.shopMoney;
+  const tracking = { company: t.company ?? "", courier: courierOf(t.company, t.url), cn: t.number ?? "", url: t.url ?? "", checkAt: new Date() };
+  return db.shipment.upsert({
+    where: { id },
+    update: tracking, // the courier app may add or change the tracking number later
+    create: {
+      id,
+      shop,
+      orderId: o.id,
+      order: o.name,
+      phone,
+      city: o.shippingAddress?.city ?? "",
+      pay: owed && Number(owed.amount) > 0 ? `${owed.currencyCode} ${owed.amount}` : "",
+      ...tracking,
+    },
+  });
+}
+
+function shipmentText(s: Shop, sh: Shipment, key: MessageKey) {
+  // Only what the courier app put on the Shopify parcel: works the same for every courier.
+  const lines = [sh.company && `Courier: ${sh.company}`, sh.cn && `Tracking: ${sh.cn}`, sh.url].filter(Boolean);
+  return fill(s.language, key, {
+    order: sh.order,
+    store: s.storeName,
+    city: sh.city || fill(s.language, "yourCity", {}),
+    tracking: lines.length ? `\n\n${lines.join("\n")}` : "",
+    pay: fill(s.language, sh.pay ? "payCash" : "payPaid", { amount: sh.pay }),
+  });
+}
+
+// Stages only move forward, except out for delivery and attempted, which can alternate (the rider tries again).
+const repeats = (stage: string) => stage === "out_for_delivery" || stage === "attempted";
+const moves = (from: string, to: string) => !!to && !FINAL.includes(from) && (RANK[to] > RANK[from] || (repeats(to) && to !== from));
+
+// Moves a parcel forward and queues the stage's message. Each stage is messaged once; out for delivery and attempted
+// at most once a day each.
+export async function advance(s: Shop, sh: Shipment, stage: Stage | "shipped" | "") {
+  if (!stage || !moves(sh.stage, stage)) return;
+  const again = repeats(stage);
+  const { count } = await db.shipment.updateMany({ where: { id: sh.id, stage: sh.stage }, data: { stage, done: FINAL.includes(stage) } });
+  if (!count) return; // another update moved it first
+  const key = STAGE_MESSAGE[stage];
+  if (!key) return; // returned and cancelled: the customer already knows
+  const day = again ? `:${new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10)}` : "";
+  await queue(s, { phone: sh.phone, body: shipmentText(s, sh, key), orderId: sh.orderId, key: `${stage}:${sh.id}${day}` });
+}
+
+// The gap-filler writes what it finds to Shopify as a delivery event, as a courier app would: the merchant sees it on
+// the order, the customer on Shopify's order status page, and the WhatsApp message goes out from the event's webhook
+// (webhooks.fulfillment_events.create.tsx), the same as for every courier app. The courier's status text goes in the
+// event's message.
+const EVENT_STATUS: Partial<Record<Stage, string>> = {
+  picked_up: "CARRIER_PICKED_UP",
+  at_destination: "IN_TRANSIT", // Shopify has no "reached your city"; the webhook reads it back from the message
+  out_for_delivery: "OUT_FOR_DELIVERY",
+  attempted: "ATTEMPTED_DELIVERY",
+  undelivered: "FAILURE", // read back from the message as "coming back"
+  delivered: "DELIVERED",
+};
+
+async function postEvent(shop: string, sh: Shipment, stage: Stage, message: string) {
+  const status = EVENT_STATUS[stage];
+  if (!status) return false; // returned and cancelled have no Shopify event
+  try {
+    const res = await (await shopifyAdmin(shop)).graphql(
+      `#graphql
+      mutation maxflowTrackingEvent($event: FulfillmentEventInput!) {
+        fulfillmentEventCreate(fulfillmentEvent: $event) {
+          fulfillmentEvent { id }
+          userErrors { message }
+        }
+      }`,
+      { variables: { event: { fulfillmentId: sh.id, status, message: message.slice(0, 255) } } },
+    );
+    const r = (await res.json()).data?.fulfillmentEventCreate;
+    if (r?.fulfillmentEvent?.id) return true;
+    console.error("MaxFlow fulfillment event", sh.order, r?.userErrors);
+  } catch (e) {
+    console.error("MaxFlow fulfillment event", sh.order, e); // e.g. the store hasn't approved write_fulfillments yet
+  }
+  return false;
+}
+
+// Sends the shipped message from Shopify's parcel data. Then, only for parcels whose courier app never reports
+// delivery statuses to Shopify, the gap-filler asks the courier every few hours (courier.ts) and writes the answer
+// into Shopify. It never messages the customer itself.
+async function trackShipments(s: Shop) {
+  const keys = courierKeys(s);
+  const due = await db.shipment.findMany({ where: { shop: s.shop, done: false, checkAt: { lte: new Date() } }, orderBy: { checkAt: "asc" }, take: 10 });
+  for (let sh of due) {
+    const age = Date.now() - sh.createdAt.getTime();
+    if (sh.stage === "" && !sh.cn && age < WAIT_FOR_TRACKING_MS) {
+      await db.shipment.update({ where: { id: sh.id }, data: { checkAt: new Date(sh.createdAt.getTime() + WAIT_FOR_TRACKING_MS) } });
+      continue;
+    }
+    if (sh.stage === "") {
+      await advance(s, sh, "shipped");
+      sh = await db.shipment.findUniqueOrThrow({ where: { id: sh.id } });
+    }
+    const trackable = !!sh.cn && !sh.reported && canTrack(sh.courier, keys) && age < TRACK_DAYS * DAY_MS;
+    if (trackable) {
+      const status = await COURIERS[sh.courier].track(sh.cn, keys[sh.courier] ?? {});
+      if (status && status !== sh.status) {
+        await db.shipment.update({ where: { id: sh.id }, data: { status } }); // before posting: the webhook matches it
+        const stage = classify(status, sh.city);
+        if (stage && moves(sh.stage, stage)) {
+          if (!EVENT_STATUS[stage]) await advance(s, sh, stage); // returned or cancelled: no Shopify status, no message
+          else if (!(await postEvent(s.shop, sh, stage, status)))
+            await db.shipment.update({ where: { id: sh.id }, data: { status: sh.status } }); // not written: ask again next round
+        }
+      }
+    }
+    await db.shipment.update({
+      where: { id: sh.id },
+      data: trackable ? { checkAt: hoursFromNow(TRACK_EVERY_HOURS) } : { checkAt: null, ...(age >= TRACK_DAYS * DAY_MS ? { done: true } : {}) },
+    });
+  }
+}
+
+// --- Cart recovery and broadcasts: marketing, so only with the customer's consent in Shopify ---
+async function customerConsent(shop: string, id?: string | null): Promise<ReturnType<typeof offerConsent>> {
+  if (!id) return "none";
   try {
     const res = await (await shopifyAdmin(shop)).graphql(
       `#graphql
@@ -289,10 +488,36 @@ async function customerConsent(shop: string, id?: string | null) {
       }`,
       { variables: { id } },
     );
-    return subscribed((await res.json()).data?.customer?.defaultPhoneNumber);
+    return offerConsent((await res.json()).data?.customer?.defaultPhoneNumber);
   } catch (e) {
     console.error("MaxFlow consent", shop, e);
-    return false;
+    return "out"; // unknown: don't send an offer
+  }
+}
+
+// STOP and START replies are saved as the customer's WhatsApp marketing consent in Shopify, the one record of who
+// wants offers. A number with no Shopify customer has nothing to save; it only gets offers after opting in at checkout.
+async function saveConsent(shop: string, phone: string, state: "SUBSCRIBED" | "UNSUBSCRIBED") {
+  try {
+    const admin = await shopifyAdmin(shop);
+    const found = await admin.graphql(
+      `#graphql
+      query maxflowCustomerByPhone($q: String!) { customers(first: 1, query: $q) { nodes { id } } }`,
+      { variables: { q: `phone:+${phone}` } },
+    );
+    const customerId = (await found.json()).data?.customers?.nodes?.[0]?.id;
+    if (!customerId) return;
+    const res = await admin.graphql(
+      `#graphql
+      mutation maxflowWhatsAppConsent($input: CustomerWhatsAppMarketingConsentUpdateInput!) {
+        customerWhatsAppMarketingConsentUpdate(input: $input) { userErrors { message } }
+      }`,
+      { variables: { input: { customerId, whatsAppMarketingConsent: { state, ...(state === "SUBSCRIBED" ? { optInLevel: "SINGLE_OPT_IN" } : {}) } } } },
+    );
+    const errors = (await res.json()).data?.customerWhatsAppMarketingConsentUpdate?.userErrors;
+    if (errors?.length) console.error("MaxFlow consent update", shop, errors);
+  } catch (e) {
+    console.error("MaxFlow consent update", shop, e); // e.g. the store hasn't approved write_customers yet
   }
 }
 
@@ -313,14 +538,15 @@ async function productImage(shop: string, id?: string | null): Promise<string | 
 
 async function recoverCart(s: Shop, c: Cart) {
   const used = await db.message.count({ where: { shop: s.shop, key: { startsWith: "cart:" }, createdAt: { gte: monthStart() } } });
-  const allowed = used < STARTER.cartsPerMonth && !(await optedOut(s.shop, c.phone)) && (c.smsConsent || (await customerConsent(s.shop, c.customerId)));
+  const consent = used < STARTER.cartsPerMonth ? await customerConsent(s.shop, c.customerId) : "out";
+  const allowed = consent === "in" || (consent === "none" && c.smsConsent); // ticked "text me" at checkout, never said STOP
   if (!allowed) return db.cart.update({ where: { token: c.token }, data: { state: "SKIPPED" } });
   const body = fill(s.language, "cart", { customer: c.customer, store: s.storeName, total: c.total, url: c.url });
   await queue(s, { phone: c.phone, body, imageUrl: await productImage(s.shop, c.productId), key: `cart:${c.token}` });
   await db.cart.update({ where: { token: c.token }, data: { state: "SENT" } });
 }
 
-type Consent = Parameters<typeof subscribed>[0];
+type Consent = Parameters<typeof offerConsent>[0];
 type Audience = { nodes?: { defaultPhoneNumber?: (Consent & { phoneNumber?: string }) | null }[]; pageInfo?: { hasNextPage: boolean; endCursor: string | null } };
 
 // Queues this month's broadcast for opted-in customers (Starter: once a month, capped). Returns the recipient count.
@@ -342,12 +568,11 @@ export async function broadcast(s: Shop, text: string) {
     const data: Audience | undefined = (await res.json()).data?.customers;
     for (const c of data?.nodes ?? []) {
       const phone = waPhone(c.defaultPhoneNumber?.phoneNumber);
-      if (phone && subscribed(c.defaultPhoneNumber)) people.add(phone);
+      if (phone && offerConsent(c.defaultPhoneNumber) === "in") people.add(phone);
     }
     if (!data?.pageInfo?.hasNextPage) break;
     after = data.pageInfo.endCursor;
   }
-  for (const o of await db.optOut.findMany({ where: { shop: s.shop, phone: { in: [...people] } } })) people.delete(o.phone);
 
   const recipients = [...people].slice(0, STARTER.broadcastRecipients);
   const month = new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 7); // Pakistan month, e.g. 2026-12
@@ -408,15 +633,10 @@ export async function handleWhatsapp(s: Shop, e: Parameters<typeof inbound>[0]) 
   const order = await db.codOrder.findFirst({ where: { shop: s.shop, phone, state: "AWAITING" }, orderBy: { createdAt: "desc" } });
   const i = voice ? "voice" : intent(text);
 
-  if (i === "stop") {
-    await db.optOut.upsert({ where: { shop_phone: { shop: s.shop, phone } }, update: {}, create: { shop: s.shop, phone } });
-    await send(s, { phone, body: say(s, "stopped", { name: "" }) });
-    if (order) await finish(s, order, "REVIEW");
-    return;
-  }
-  if (i === "start") {
-    await db.optOut.deleteMany({ where: { shop: s.shop, phone } });
-    await send(s, { phone, body: say(s, "started", { name: "" }) });
+  if (i === "stop" || i === "start") {
+    await saveConsent(s.shop, phone, i === "stop" ? "UNSUBSCRIBED" : "SUBSCRIBED");
+    await send(s, { phone, body: say(s, i === "stop" ? "stopped" : "started", { name: "" }) });
+    if (i === "stop" && order) await finish(s, order, "REVIEW"); // a person checks what they meant for this order
     return;
   }
   if (!order) return; // not in a COD conversation: leave the chat to the merchant

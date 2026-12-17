@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import { useEffect } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData, useRevalidator } from "react-router";
@@ -7,42 +6,25 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { monthStart, STARTER, waPhone } from "../cod";
-import { CourierMarquee } from "../couriers";
-import { broadcast, connectWhatsapp, disconnectWhatsapp, requirePlan, send, syncWebhook, tick, whatsappStatus } from "../maxflow.server";
+import { broadcast, connectWhatsapp, disconnectWhatsapp, requirePlan, send, shopRow, syncWebhook, whatsappStatus } from "../maxflow.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { admin, session } = await authenticate.admin(request);
-  const shop = session.shop;
-
-  let s = await db.shop.findUnique({ where: { shop } });
-  if (!s) {
-    const res = await admin.graphql(`#graphql
-      query maxflowShopName { shop { name } }`);
-    const storeName = (await res.json()).data?.shop?.name ?? "";
-    s = await db.shop.create({ data: { shop, storeName, webhookSecret: crypto.randomBytes(24).toString("hex") } });
-  }
+  const s = await shopRow(await authenticate.admin(request));
+  const shop = s.shop;
   await syncWebhook(s); // re-registers when the app URL changed
 
   const since = monthStart();
-  const [whatsapp, orders, messages, sent, delivered, cartsSent, recovered] = await Promise.all([
+  const [whatsapp, orders, sent, delivered, cartsSent, recovered] = await Promise.all([
     whatsappStatus(s),
     db.codOrder.findMany({ where: { shop }, orderBy: { createdAt: "desc" }, take: 20 }),
-    db.message.findMany({ where: { shop }, orderBy: { createdAt: "desc" }, take: 30 }),
     db.message.count({ where: { shop, direction: "out", status: { in: ["sent", "delivered", "read"] }, createdAt: { gte: since } } }),
     db.message.count({ where: { shop, direction: "out", status: { in: ["delivered", "read"] }, createdAt: { gte: since } } }),
     db.message.count({ where: { shop, key: { startsWith: "cart:" }, createdAt: { gte: since } } }),
     db.cart.count({ where: { shop, state: "RECOVERED", updatedAt: { gte: since } } }),
   ]);
 
-  const { whatsappPhone, language, codEnabled, reminderHours, expireHours, autoCancel, quietStart, quietEnd } = s;
-  const settings = { whatsappPhone, language, codEnabled, reminderHours, expireHours, autoCancel, quietStart, quietEnd };
   const broadcastSent = s.broadcastAt && s.broadcastAt >= since ? { at: s.broadcastAt, count: s.broadcastCount } : null;
-  return { settings, whatsapp, orders, messages, sent, delivered, cartsSent, recovered, broadcastSent };
-};
-
-const int = (v: FormDataEntryValue | null, min: number, max: number, fallback: number) => {
-  const n = Math.round(Number(v));
-  return Number.isFinite(n) && String(v ?? "").trim() !== "" ? Math.min(max, Math.max(min, n)) : fallback;
+  return { whatsappPhone: s.whatsappPhone, whatsapp, orders, sent, delivered, cartsSent, recovered, broadcastSent };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -79,21 +61,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     return { error: r === "queued" ? "Sending is busy. The message is queued and goes out shortly." : "The message couldn't be sent. Check the number and your WhatsApp connection." };
   }
 
-  const language = String(f.get("language"));
-  await db.shop.update({
-    where: { shop: session.shop },
-    data: {
-      language: ["en", "ur", "roman"].includes(language) ? language : "roman",
-      codEnabled: f.has("codEnabled"),
-      autoCancel: f.has("autoCancel"),
-      reminderHours: int(f.get("reminderHours"), 1, 72, current.reminderHours),
-      expireHours: int(f.get("expireHours"), 1, 168, current.expireHours),
-      quietStart: int(f.get("quietStart"), 0, 23, current.quietStart),
-      quietEnd: int(f.get("quietEnd"), 0, 23, current.quietEnd),
-    },
-  });
-  void tick();
-  return { message: "Settings saved" };
+  return { error: "Unknown action" };
 };
 
 const STATE_TONE: Record<string, "info" | "success" | "critical" | "warning" | "neutral"> = {
@@ -107,12 +75,9 @@ const STATE_TONE: Record<string, "info" | "success" | "critical" | "warning" | "
 };
 const when = (d: Date | string) =>
   new Date(d).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" });
-const on = (flag: boolean) => (flag ? { checked: true } : {}); // web components read any present attribute as true
 
 export default function Index() {
-  const { settings: s, whatsapp: wa, orders, messages, sent, delivered, cartsSent, recovered, broadcastSent } =
-    useLoaderData<typeof loader>();
-  const save = useFetcher<typeof action>();
+  const { whatsappPhone, whatsapp: wa, orders, sent, delivered, cartsSent, recovered, broadcastSent } = useLoaderData<typeof loader>();
   const test = useFetcher<typeof action>();
   const link = useFetcher<typeof action>();
   const cast = useFetcher<typeof action>();
@@ -120,11 +85,11 @@ export default function Index() {
   const { revalidate } = useRevalidator();
 
   useEffect(() => {
-    for (const d of [save.data, test.data, link.data, cast.data]) {
+    for (const d of [test.data, link.data, cast.data]) {
       if (d && "message" in d && d.message) shopify.toast.show(d.message);
       if (d && "error" in d && d.error) shopify.toast.show(d.error, { isError: true });
     }
-  }, [save.data, test.data, link.data, cast.data, shopify]);
+  }, [test.data, link.data, cast.data, shopify]);
 
   // While WhatsApp starts or waits for a scan, refresh: the QR code expires every 20–30 seconds.
   const waiting = wa.status === "STARTING" || wa.status === "SCAN_QR_CODE";
@@ -231,39 +196,6 @@ export default function Index() {
         )}
       </s-section>
 
-      <s-section heading="Message log" padding="none">
-        {messages.length === 0 ? (
-          <s-box padding="base">
-            <s-paragraph>No messages yet.</s-paragraph>
-          </s-box>
-        ) : (
-          <s-table>
-            <s-table-header-row>
-              <s-table-header>Time</s-table-header>
-              <s-table-header>Number</s-table-header>
-              <s-table-header>Message</s-table-header>
-              <s-table-header>Status</s-table-header>
-            </s-table-header-row>
-            <s-table-body>
-              {messages.map((m) => (
-                <s-table-row key={m.id}>
-                  <s-table-cell>{when(m.createdAt)}</s-table-cell>
-                  <s-table-cell>
-                    {m.direction === "in" ? "From" : "To"} +{m.phone}
-                  </s-table-cell>
-                  <s-table-cell>{m.body.length > 90 ? m.body.slice(0, 90) + "…" : m.body}</s-table-cell>
-                  <s-table-cell>
-                    <s-badge tone={m.status === "failed" ? "critical" : m.status === "queued" ? "neutral" : "success"}>
-                      {m.status === "failed" ? "not sent" : m.status}
-                    </s-badge>
-                  </s-table-cell>
-                </s-table-row>
-              ))}
-            </s-table-body>
-          </s-table>
-        )}
-      </s-section>
-
       <s-section slot="aside" heading="WhatsApp">
         {connected ? (
           <link.Form method="post">
@@ -298,58 +230,13 @@ export default function Index() {
           <link.Form method="post">
             <input type="hidden" name="intent" value="connect" />
             <s-stack gap="base">
-              <s-text-field label="Your store's WhatsApp number" name="phone" value={s.whatsappPhone} placeholder="0300 1234567" />
+              <s-text-field label="Your store's WhatsApp number" name="phone" value={whatsappPhone} placeholder="0300 1234567" />
               <s-button type="submit" variant="primary" {...busy(link)}>
                 Connect WhatsApp
               </s-button>
             </s-stack>
           </link.Form>
         )}
-      </s-section>
-
-      <s-section slot="aside" heading="Settings">
-        <save.Form method="post">
-          <s-stack gap="base">
-            <s-select label="Language" name="language" value={s.language}>
-              <s-option value="roman">Roman Urdu</s-option>
-              <s-option value="ur">Urdu</s-option>
-              <s-option value="en">English</s-option>
-            </s-select>
-            <s-checkbox label="Ask COD customers to confirm their order" name="codEnabled" {...on(s.codEnabled)} />
-            <s-number-field label="Send a reminder after (hours)" name="reminderHours" value={String(s.reminderHours)} min={1} max={72} />
-            <s-number-field label="Close unanswered orders after (hours)" name="expireHours" value={String(s.expireHours)} min={1} max={168} />
-            <s-checkbox
-              label="Cancel orders in Shopify when the customer cancels or never replies"
-              details="When off, MaxFlow only tags the order so your team can decide."
-              name="autoCancel"
-              {...on(s.autoCancel)}
-            />
-
-            <s-divider />
-            <s-heading>Quiet hours (Pakistan time)</s-heading>
-            <s-grid gridTemplateColumns="1fr 1fr" gap="base">
-              <s-number-field label="From (0–23)" name="quietStart" value={String(s.quietStart)} min={0} max={23} />
-              <s-number-field label="Until (0–23)" name="quietEnd" value={String(s.quietEnd)} min={0} max={23} />
-            </s-grid>
-            <s-text color="subdued">Order messages wait until quiet hours end. Replies to customers go out right away.</s-text>
-
-            <s-button type="submit" variant="primary" {...busy(save)}>
-              Save settings
-            </s-button>
-          </s-stack>
-        </save.Form>
-      </s-section>
-
-      <s-section slot="aside" heading="Courier apps">
-        <s-stack gap="base">
-          <s-paragraph>
-            Customers get a WhatsApp message when an order ships. If your courier app also adds out for delivery,
-            delivered or missed delivery to the Shopify order, they get those too. Works with the couriers you already
-            use:
-          </s-paragraph>
-          <CourierMarquee />
-          <s-text color="subdued">And 50+ more through multi-courier apps.</s-text>
-        </s-stack>
       </s-section>
 
       <s-section slot="aside" heading="Send a test message">

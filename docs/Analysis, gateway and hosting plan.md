@@ -189,7 +189,7 @@ Customers never connect to the server. Their messages go through Meta, which has
 5. **Deploy to the server.** Set these environment variables:
    - `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`
    - `SHOPIFY_APP_URL`
-   - `SCOPES=read_orders,write_orders,read_customers,read_fulfillments,read_products`
+   - `SCOPES=read_orders,write_orders,read_customers,write_customers,read_fulfillments,write_fulfillments,read_products`
    - `DATABASE_URL`
    - the gateway key
    - `SKIP_BILLING=true`

@@ -8,7 +8,7 @@ application_url = "https://maxfloww.cloud"
 embedded = true
 
 [access_scopes]
-scopes = "read_orders,write_orders,read_customers,read_fulfillments,read_products"
+scopes = "read_orders,write_orders,read_customers,write_customers,read_fulfillments,write_fulfillments,read_products"
 
 [auth]
 redirect_urls = [ "https://maxfloww.cloud/auth/callback", "https://maxfloww.cloud/auth/shopify/callback", "https://maxfloww.cloud/api/auth/callback" ]
@@ -29,8 +29,8 @@ api_version = "2026-10"
   topics = [ "orders/create" ]
 
   [[webhooks.subscriptions]]
-  uri = "/webhooks/orders/fulfilled"
-  topics = [ "orders/fulfilled" ]
+  uri = "/webhooks/fulfillments"
+  topics = [ "fulfillments/create", "fulfillments/update" ]
 
   [[webhooks.subscriptions]]
   uri = "/webhooks/checkouts"

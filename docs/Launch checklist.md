@@ -21,7 +21,7 @@ What's left before MaxFlow Starter goes on the Shopify App Store. The code side 
 | --- | --- |
 | `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET` | the production app's client ID and secret |
 | `SHOPIFY_APP_URL` | the public URL |
-| `SCOPES` | `read_orders,write_orders,read_customers,read_fulfillments,read_products` |
+| `SCOPES` | `read_orders,write_orders,read_customers,write_customers,read_fulfillments,write_fulfillments,read_products` |
 | `DATABASE_URL` | see above |
 | `EVOLUTION_URL` | the gateway's address, e.g. `http://localhost:8080` (same server) |
 | `EVOLUTION_API_KEY` | the gateway's `AUTHENTICATION_API_KEY` |
@@ -36,7 +36,7 @@ What's left before MaxFlow Starter goes on the Shopify App Store. The code side 
 - Distribution: **Public** (App Store). This choice can't be undone.
 - Pricing: MaxFlow charges through the Billing API (Starter, $9.99 every 30 days, no trial), so pick that option in the listing's pricing, not Shopify's hosted ("managed") pricing.
 - Protected customer data: request **name, phone, address** (no email) on the production app, and fill in the data-use reasons: COD confirmation, order updates, cart reminders. This is needed for `orders/*`, `checkouts/*` and customer phone numbers.
-- Reinstall on the test store after deploying, because the scopes changed (`read_customers`, `read_fulfillments`, `read_products` were added).
+- Reinstall on the test store after deploying, because the scopes changed (`read_customers`, `read_fulfillments`, `read_products` were added, then `write_customers` and `write_fulfillments`). Installed stores approve the new permissions the next time they open the app.
 
 ## 4. App Store listing
 

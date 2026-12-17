@@ -51,6 +51,7 @@ model Shop {
   plan           String  @default("") // active Shopify subscription ("Starter"); "" = not paying, nothing is sent
   broadcastAt    DateTime? // last broadcast; Starter allows one per calendar month
   broadcastCount Int     @default(0)
+  courierKeys    String  @default("") // the merchant's courier API keys, encrypted (see seal() in maxflow.server.ts)
 }
 
 // COD confirmation state machine, one row per Shopify order
@@ -92,14 +93,6 @@ model Message {
   @@index([shop, createdAt])
 }
 
-model OptOut {
-  shop      String
-  phone     String
-  createdAt DateTime @default(now())
-
-  @@id([shop, phone])
-}
-
 // Abandoned checkouts for cart recovery (Starter: one message per cart, monthly cap)
 model Cart {
   token      String   @id // Shopify checkout token; orders carry it as checkout_token
@@ -117,4 +110,30 @@ model Cart {
   updatedAt  DateTime @updatedAt
 
   @@index([shop, state, sendAt])
+}
+
+// One row per Shopify fulfillment (a parcel). Its stage follows Shopify's delivery events, which come from the courier's
+// Shopify app or from our own courier tracking (written to Shopify as events).
+model Shipment {
+  id        String    @id // Shopify fulfillment GID
+  shop      String
+  orderId   String
+  order     String // "#1001"
+  phone     String
+  city      String    @default("")
+  pay       String    @default("") // cash the rider collects, e.g. "PKR 3450"; "" = already paid
+  company   String    @default("") // tracking company as Shopify has it
+  courier   String    @default("") // our courier id (app/courier.ts), "" = not one we track by API
+  cn        String    @default("") // tracking number
+  url       String    @default("")
+  stage     String    @default("") // "" (shipped message not sent yet) | shipped | picked_up | ... | delivered | returned | cancelled
+  status    String    @default("") // the courier's latest status text
+  done      Boolean   @default(false)
+  reported  Boolean   @default(false) // the courier's Shopify app posts delivery events itself, so we stop asking the courier
+  checkAt   DateTime? // next courier check; null = nothing to poll
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([shop, done, checkAt])
+  @@index([shop, orderId])
 }

@@ -2,7 +2,7 @@ import type { ActionFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { fill, isCod, waPhone } from "../cod";
-import { optedOut, queue, tick } from "../maxflow.server";
+import { queue, tick } from "../maxflow.server";
 
 type Address = { phone?: string | null; first_name?: string | null } | null;
 type OrderPayload = {
@@ -30,7 +30,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (!s?.waInstance || !s.plan) return new Response(); // not connected or not paying
 
   const phone = waPhone(o.phone || o.shipping_address?.phone || o.billing_address?.phone || o.customer?.phone);
-  if (!phone || (await optedOut(shop, phone))) return new Response();
+  if (!phone) return new Response();
 
   const order = {
     name: o.name,

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cartLink, fill, inbound, intent, isCod, isQuiet, monthStart, STARTER, waPhone } from "./cod.ts";
+import { cartLink, fill, inbound, intent, isCod, isQuiet, monthStart, offerConsent, STARTER, waPhone } from "./cod.ts";
 
 test("inbound reads Evolution API messages and read receipts", () => {
   const upsert = (key: object, message: object | null = { conversation: "haan" }) => ({ event: "messages.upsert", data: { key, message } });
@@ -83,8 +83,9 @@ test("Starter limits match the plan", () => {
 });
 
 test("every message exists in all three languages and fills its variables", () => {
-  const vars = { customer: "Ali", order: "#1001", total: "PKR 2500", store: "Shop", url: "https://x/cart", tracking: "" };
-  for (const key of ["ask", "cart", "outForDelivery", "delivered", "attempted", "shipped", "received"] as const) {
+  const vars = { customer: "Ali", order: "#1001", total: "PKR 2500", store: "Shop", url: "https://x/cart", tracking: "", pay: "", city: "Lahore" };
+  const keys = ["ask", "cart", "received", "shipped", "pickedUp", "atDestination", "outForDelivery", "attempted", "undelivered", "delivered"] as const;
+  for (const key of keys) {
     for (const lang of ["en", "roman", "ur"]) {
       const text = fill(lang, key, vars);
       assert.ok(!/\{\w+\}/.test(text), `${key}/${lang} left a placeholder`);
@@ -93,4 +94,15 @@ test("every message exists in all three languages and fills its variables", () =
   }
   assert.match(fill("roman", "cart", vars), /https:\/\/x\/cart/);
   assert.match(fill("en", "stopFooter", {}), /STOP/);
+  // order messages never carry STOP: it only stops offers
+  for (const key of keys.filter((k) => k !== "cart")) for (const lang of ["en", "roman", "ur"]) assert.ok(!fill(lang, key, vars).includes("STOP"), `${key}/${lang}`);
+});
+
+test("a WhatsApp STOP (unsubscribed in Shopify) wins over SMS consent", () => {
+  const c = (w?: string, sms?: string) => ({ whatsAppMarketingConsent: w ? { state: w } : null, smsMarketingConsent: sms ? { state: sms } : null });
+  assert.equal(offerConsent(c("SUBSCRIBED")), "in");
+  assert.equal(offerConsent(c(undefined, "SUBSCRIBED")), "in");
+  assert.equal(offerConsent(c("UNSUBSCRIBED", "SUBSCRIBED")), "out");
+  assert.equal(offerConsent(c("NOT_SUBSCRIBED", "NOT_SUBSCRIBED")), "none");
+  assert.equal(offerConsent(null), "none");
 });

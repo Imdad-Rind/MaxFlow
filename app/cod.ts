@@ -45,6 +45,14 @@ export function inbound(e: EvolutionEvent): Inbound | null {
   return { id: d.key.id, phone: jid.split("@")[0].split(":")[0], text: m.conversation ?? m.extendedTextMessage?.text ?? "", voice: !!m.audioMessage };
 }
 
+// Offers (cart reminders, broadcasts) need marketing consent in Shopify. A STOP reply is saved there as WhatsApp
+// "unsubscribed", which wins over any SMS consent: "in" = may send, "out" = said STOP, "none" = never opted in.
+type PhoneConsent = { whatsAppMarketingConsent?: { state?: string } | null; smsMarketingConsent?: { state?: string } | null } | null | undefined;
+export function offerConsent(p: PhoneConsent): "in" | "out" | "none" {
+  if (p?.whatsAppMarketingConsent?.state === "UNSUBSCRIBED") return "out";
+  return p?.whatsAppMarketingConsent?.state === "SUBSCRIBED" || p?.smsMarketingConsent?.state === "SUBSCRIBED" ? "in" : "none";
+}
+
 export function isCod(gateways: string[] = []) {
   return gateways.some((g) => /cash on delivery|\bcod\b/i.test(g));
 }
@@ -91,9 +99,9 @@ export function intent(text: string): Intent {
 
 const TEXT = {
   ask: {
-    en: "Hi {customer}, thank you for your order {order} ({total}) from {store}.\n\nPlease confirm your Cash on Delivery order:\nReply *1* to CONFIRM\nReply *2* to CANCEL\n\nReply STOP to stop these messages.",
-    roman: "Assalam o Alaikum {customer}! {store} se aap ka order {order} ({total}) mil gaya hai.\n\nApna Cash on Delivery order confirm karein:\n*1* likhein = Confirm\n*2* likhein = Cancel\n\nYe messages band karne ke liye STOP likhein.",
-    ur: "السلام علیکم {customer}! {store} سے آپ کا آرڈر {order} ({total}) موصول ہو گیا ہے۔\n\nاپنے کیش آن ڈیلیوری آرڈر کی تصدیق کریں:\nتصدیق کے لیے *1* لکھیں\nمنسوخ کرنے کے لیے *2* لکھیں\n\nیہ پیغامات بند کرنے کے لیے STOP لکھیں۔",
+    en: "Hi {customer}, thank you for your order {order} ({total}) from {store}.\n\nPlease confirm your Cash on Delivery order:\nReply *1* to CONFIRM\nReply *2* to CANCEL",
+    roman: "Assalam o Alaikum {customer}! {store} se aap ka order {order} ({total}) mil gaya hai.\n\nApna Cash on Delivery order confirm karein:\n*1* likhein = Confirm\n*2* likhein = Cancel",
+    ur: "السلام علیکم {customer}! {store} سے آپ کا آرڈر {order} ({total}) موصول ہو گیا ہے۔\n\nاپنے کیش آن ڈیلیوری آرڈر کی تصدیق کریں:\nتصدیق کے لیے *1* لکھیں\nمنسوخ کرنے کے لیے *2* لکھیں",
   },
   reminder: {
     en: "Reminder: your order {order} ({total}) from {store} is waiting for confirmation.\nReply *1* to CONFIRM or *2* to CANCEL.",
@@ -131,19 +139,30 @@ const TEXT = {
     ur: "ہم ابھی وائس نوٹ نہیں سن سکتے۔ آرڈر {order} کے لیے *1* (تصدیق) یا *2* (منسوخ) ٹائپ کریں۔",
   },
   received: {
-    en: "Hi {customer}, thank you for your order {order} ({total}) from {store}! We'll message you when it ships.\n\nReply STOP to stop these messages.",
-    roman: "Assalam o Alaikum {customer}! {store} se aap ka order {order} ({total}) mil gaya hai. Ship hone par hum aap ko message karenge.\n\nMessages band karne ke liye STOP likhein.",
-    ur: "السلام علیکم {customer}! {store} سے آپ کا آرڈر {order} ({total}) موصول ہو گیا ہے۔ روانگی پر ہم آپ کو پیغام بھیجیں گے۔\n\nپیغامات بند کرنے کے لیے STOP لکھیں۔",
+    en: "Hi {customer}, thank you for your order {order} ({total}) from {store}! We'll message you when it ships.",
+    roman: "Assalam o Alaikum {customer}! {store} se aap ka order {order} ({total}) mil gaya hai. Ship hone par hum aap ko message karenge.",
+    ur: "السلام علیکم {customer}! {store} سے آپ کا آرڈر {order} ({total}) موصول ہو گیا ہے۔ روانگی پر ہم آپ کو پیغام بھیجیں گے۔",
   },
   shipped: {
-    en: "Good news! Your order {order} from {store} has shipped.{tracking}",
-    roman: "Khushkhabri! {store} se aap ka order {order} ship ho gaya hai.{tracking}",
-    ur: "خوشخبری! {store} سے آپ کا آرڈر {order} روانہ کر دیا گیا ہے۔{tracking}",
+    en: "Good news! Your order {order} from {store} has shipped.{tracking}{pay}",
+    roman: "Khushkhabri! {store} se aap ka order {order} ship ho gaya hai.{tracking}{pay}",
+    ur: "خوشخبری! {store} سے آپ کا آرڈر {order} روانہ کر دیا گیا ہے۔{tracking}{pay}",
+  },
+  // Delivery stages from the courier's tracking (app/courier.ts), as in our WooCommerce plugin.
+  pickedUp: {
+    en: "Your order {order} from {store} has been picked up by the courier. Delivery is expected in 2 to 6 days.{tracking}",
+    roman: "{store} se aap ka order {order} courier ne pick kar liya hai. Delivery 2 se 6 din mein expected hai.{tracking}",
+    ur: "{store} سے آپ کا آرڈر {order} کوریئر نے وصول کر لیا ہے۔ ڈیلیوری 2 سے 6 دن میں متوقع ہے۔{tracking}",
+  },
+  atDestination: {
+    en: "Your order {order} from {store} has reached {city}. It will be out for delivery soon.",
+    roman: "{store} se aap ka order {order} {city} pohanch gaya hai. Jald hi delivery ke liye bheja jayega.",
+    ur: "{store} سے آپ کا آرڈر {order} {city} پہنچ گیا ہے۔ جلد ہی ڈیلیوری کے لیے بھیجا جائے گا۔",
   },
   outForDelivery: {
-    en: "Your order {order} from {store} is out for delivery today. Please keep {total} ready if paying cash.",
-    roman: "{store} se aap ka order {order} aaj delivery ke liye nikal chuka hai. Cash payment ke liye {total} tayyar rakhein.",
-    ur: "{store} سے آپ کا آرڈر {order} آج ڈیلیوری کے لیے روانہ ہو چکا ہے۔ نقد ادائیگی کے لیے {total} تیار رکھیں۔",
+    en: "Your order {order} from {store} is out for delivery today. Please keep your phone on.{pay}",
+    roman: "{store} se aap ka order {order} aaj delivery ke liye nikal gaya hai. Apna phone on rakhein.{pay}",
+    ur: "{store} سے آپ کا آرڈر {order} آج ڈیلیوری کے لیے روانہ ہو گیا ہے۔ اپنا فون آن رکھیں۔{pay}",
   },
   delivered: {
     en: "Your order {order} from {store} has been delivered. Thank you for shopping with us!",
@@ -154,6 +173,26 @@ const TEXT = {
     en: "The courier tried to deliver your order {order} from {store} but couldn't reach you. Please reply here so we can arrange delivery.",
     roman: "Courier ne {store} ka order {order} deliver karne ki koshish ki lekin aap se rabta nahi ho saka. Delivery ke liye yahan jawab dein.",
     ur: "کوریئر نے {store} کا آرڈر {order} پہنچانے کی کوشش کی لیکن آپ سے رابطہ نہیں ہو سکا۔ ڈیلیوری کے لیے یہاں جواب دیں۔",
+  },
+  undelivered: {
+    en: "We couldn't deliver your order {order} from {store}, and the parcel is on its way back to us. Please reply here so we can arrange delivery again or a refund.",
+    roman: "Kai koshishon ke bawajood {store} ka order {order} deliver nahi ho saka aur parcel wapas aa raha hai. Dobara delivery ya refund ke liye yahan jawab dein.",
+    ur: "کئی کوششوں کے باوجود {store} کا آرڈر {order} نہیں پہنچ سکا اور پارسل واپس آ رہا ہے۔ دوبارہ ڈیلیوری یا ریفنڈ کے لیے یہاں جواب دیں۔",
+  },
+  payCash: {
+    en: "\n\nAmount to pay the rider: {amount}",
+    roman: "\n\nRider ko {amount} ada karne hain.",
+    ur: "\n\nرائیڈر کو {amount} ادا کرنے ہیں۔",
+  },
+  payPaid: {
+    en: "\n\nAlready paid: don't pay the rider anything.",
+    roman: "\n\nPayment ho chuki hai: rider ko koi raqam na dein.",
+    ur: "\n\nادائیگی ہو چکی ہے: رائیڈر کو کوئی رقم نہ دیں۔",
+  },
+  yourCity: {
+    en: "your city",
+    roman: "aap ke shehar",
+    ur: "آپ کے شہر",
   },
   cart: {
     en: "Hi {customer}, you left items in your cart at {store} ({total}). Complete your order here:\n{url}\n\nReply STOP to stop these messages.",
@@ -166,14 +205,14 @@ const TEXT = {
     ur: "\n\nپیغامات بند کرنے کے لیے STOP لکھیں۔",
   },
   stopped: {
-    en: "You won't receive more messages from {store}. Reply START to subscribe again.",
-    roman: "Ab aap ko {store} se mazeed messages nahi aayenge. Dobara shuru karne ke liye START likhein.",
-    ur: "اب آپ کو {store} سے مزید پیغامات نہیں آئیں گے۔ دوبارہ شروع کرنے کے لیے START لکھیں۔",
+    en: "You won't receive offers from {store} any more. Reply START to get them again.",
+    roman: "Ab aap ko {store} se offers ke messages nahi aayenge. Dobara shuru karne ke liye START likhein.",
+    ur: "اب آپ کو {store} سے آفرز کے پیغامات نہیں آئیں گے۔ دوبارہ شروع کرنے کے لیے START لکھیں۔",
   },
   started: {
-    en: "You're subscribed to messages from {store} again.",
-    roman: "Aap ko {store} se dobara messages milenge.",
-    ur: "آپ کو {store} سے دوبارہ پیغامات ملیں گے۔",
+    en: "You'll get offers from {store} again.",
+    roman: "Aap ko {store} se dobara offers ke messages milenge.",
+    ur: "آپ کو {store} سے دوبارہ آفرز کے پیغامات ملیں گے۔",
   },
 } satisfies Record<string, Record<Lang, string>>;
 

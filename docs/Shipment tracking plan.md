@@ -1,40 +1,45 @@
-# Shipment tracking plan
+# Shipment tracking
 
-How MaxFlow tells customers where their parcel is, what limits it today, and how to close the gaps.
+How MaxFlow tells customers where their parcel is. Shopify is the single source of truth: every message comes from Shopify's parcel data and delivery events, so it works with whichever courier app the merchant uses. Courier-specific code exists only to fill the gap for courier apps that never report delivery status. The status rules come from our WooCommerce plugin; the architecture doesn't.
 
-## How it works today (built)
+```
+Any courier app ──┐
+                  ├──► Shopify (parcel + delivery events) ──webhooks──► MaxFlow ──► WhatsApp
+MaxFlow gap-filler┘
+```
 
-MaxFlow never talks to couriers or courier apps. It only listens to Shopify:
+Shopify doesn't track Pakistani couriers by itself: none of them is on its list of carriers with automatic shipment status. A parcel's status in Shopify only changes when an app writes a delivery event.
 
-**courier → courier app → Shopify order → MaxFlow → WhatsApp to the customer**
+## How it works (built)
 
-| What Shopify receives | What the customer gets | Works for |
-| --- | --- | --- |
-| Order fulfilled with courier, tracking number and link (`orders/fulfilled`) | **Shipped**, with tracking | Every store: the courier app or the merchant marks it fulfilled |
-| Delivery status on the fulfilment (`fulfillment_events/create`): out for delivery, delivered, attempted delivery | **Out for delivery**, **Delivered**, **Delivery attempted** | Only stores whose courier app reports these statuses to Shopify |
+1. **A parcel is a Shopify fulfillment.** `fulfillments/create` and `fulfillments/update` create or refresh a `Shipment` row with the tracking company, number and link from Shopify. Orders shipped in parts get one row per parcel. A tracking number added later is picked up from the update.
+2. **Shipped.** The scheduler sends "shipped" with the tracking company, number and link as Shopify has them, and the cash to pay the rider ("already paid" for prepaid orders). If the parcel has no tracking number yet, it waits 30 minutes for one and then sends "shipped" without it.
+3. **Delivery events** (`fulfillment_events/create`, `webhooks.fulfillment_events.create.tsx`) send every later message, for every courier: picked up by carrier, out for delivery, attempted delivery, failure (a missed delivery, or "coming back" when the message says so) and delivered. An in-transit event is messaged only when its text says the parcel reached the customer's city. `classify()` in `app/stage.ts` reads the event's text with the plugin's rules.
+4. **Gap-filler** (`app/courier.ts`, `trackShipments` in `maxflow.server.ts`). For parcels with a tracking number from one of 10 couriers (PostEx, TCS, Leopards, M&P, Trax, Call Courier, BlueEx, Rider, Daewoo Fastex, Tranzo) whose courier app hasn't posted any progress event, MaxFlow asks the courier's API every 2 hours, outside quiet hours, for up to 90 days. It writes a new status into Shopify with `fulfillmentEventCreate` (needs `write_fulfillments`), with the courier's text as the event message. It never messages the customer itself; the event's webhook does. If writing fails (for example the store hasn't approved the permission yet), the status is asked again next round. As soon as the courier app posts its own progress event, the parcel is marked `reported` and MaxFlow stops asking. Returned and cancelled have no Shopify status: they only close the parcel. The merchant enters API keys in the dashboard (optional section); Call Courier and Daewoo need none. Keys are stored encrypted (AES-256-GCM, key derived from the app secret).
 
-Each message is sent once per order, in the store's language, and never to customers who replied STOP. Other Shopify statuses, such as in transit, delayed and failed, are not messaged.
+Messages, in the store's language:
 
-## The gap
+| Stage | Message |
+| --- | --- |
+| shipped | Shipped, with courier, tracking number, link and amount to pay |
+| picked_up | Picked up by the courier, delivery in 2 to 6 days, with tracking |
+| at_destination | Reached the customer's city |
+| out_for_delivery | Out for delivery today, keep your phone on, amount to pay |
+| attempted | The courier couldn't reach you, reply to arrange delivery |
+| undelivered | Couldn't deliver, parcel is coming back, reply for redelivery or refund |
+| delivered | Delivered, thank you |
 
-If a courier app keeps delivery statuses in its own portal, or texts the customer itself, Shopify never gets them. Those customers only receive **Shipped**.
+Each stage is sent once per parcel. Stages only move forward, so a stray earlier status doesn't send an old message again. Out for delivery and attempted can alternate when the rider tries again, and each is sent at most once a day. After delivered, returned or cancelled, nothing more is sent.
 
-To do: test each major Pakistani courier app (PostEx, Leopards, TCS, Trax, M&P) on a store and record whether it updates the delivery status on the Shopify order.
+Order messages (COD confirmation, order received, shipping) go to every customer who ordered and carry no "Reply STOP". STOP only stops offers: cart reminders and broadcasts.
 
-## Options to close it
+## Known limits
 
-| Option | How | Effort | Cost | Notes |
-| --- | --- | --- | --- | --- |
-| 1. "Track" reply | Customer replies *track* or *kahan hai*, and MaxFlow answers with the tracking link from the order | Small | None | Works for every courier on day one. Not automatic: the customer has to ask |
-| 2. Tracking aggregator | Send the tracking number to AfterShip, 17TRACK or TrackingMore. They report status changes back to MaxFlow | Medium (one integration) | Per shipment | Covers many couriers at once. Check coverage of Pakistani couriers first |
-| 3. Direct courier APIs | Check each courier's own tracking API | Large (one integration per courier) | None | Only for the top couriers. Some may need each merchant's courier login |
-| 4. Merchant updates Shopify | Merchant sets the delivery status on the order by hand, and MaxFlow messages as usual | None | None | Fine for small stores. Not something to rely on |
-
-Also worth adding to the built messages: **Delayed** and **Failed delivery**. For COD, a failed delivery usually means the parcel is coming back, and a quick WhatsApp can save the sale.
-
-## Recommended order
-
-1. Launch Starter with what's built.
-2. Add the "track" reply (option 1), plus Delayed and Failed delivery messages.
-3. Run the courier app test above.
-4. For couriers that don't report statuses: pick option 2 if a service covers them well and the cost fits the plan price, otherwise option 3 for the most-used ones. This could be a Premium feature.
+- Courier APIs are called as the plugin calls them, but MaxFlow hasn't run them against live accounts yet. Test each courier with a real tracking number before telling merchants it works.
+- The courier is recognised from the Shopify tracking company or link (`courierOf()`). A courier app that writes an unusual company name and no link isn't gap-filled; its own delivery events still apply.
+- Messages show only the tracking company, number and link the courier app put on the Shopify parcel. A courier app that adds no link means no link in the message.
+- Which Pakistani courier apps post delivery events to Shopify is untested. Some say they do (Kaarobar, Logistaan, Track My Parcel). Check one order per app.
+- Writing events to parcels created by another app needs `write_fulfillments` and hasn't been tried on a real store yet.
+- Daewoo's API is called with certificate checks on. The plugin turns them off, so if Daewoo's certificate is broken, its tracking fails quietly.
+- The plugin's city-name normaliser (spelling variants such as "Sargodah") isn't ported: a hub named with another spelling of the customer's city doesn't count as "reached your city".
+- Up to 10 parcels per store are checked per minute. A store with thousands of open parcels takes longer than 2 hours per round.

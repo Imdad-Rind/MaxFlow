@@ -165,7 +165,7 @@ const FEATURES = [
   {
     icon: "truck",
     title: "Order and shipping updates",
-    text: "Order received, shipped with tracking, out for delivery, delivered and failed delivery attempts, from your courier app's updates in Shopify.",
+    text: "Every parcel followed with your courier: shipped with tracking and the amount to pay, picked up, in the customer's city, out for delivery, missed delivery, delivered, or on its way back.",
   },
   {
     icon: "cart",
@@ -185,7 +185,7 @@ const FEATURES = [
   {
     icon: "shield",
     title: "Polite by default",
-    text: "Quiet hours at night, STOP and START handled for you, and a person takes over when a reply isn't clear.",
+    text: "Quiet hours at night, STOP and START for offers handled for you, and a person takes over when a reply isn't clear.",
   },
 ];
 
@@ -237,7 +237,7 @@ const FAQ = [
   },
   {
     q: "What happens when a customer replies STOP?",
-    a: "They're unsubscribed straight away and get no more messages from your store. Replying START subscribes them again.",
+    a: "They stop getting offers: cart reminders and broadcasts. Updates about orders they placed still arrive, because they expect them. Replying START turns offers back on.",
   },
   {
     q: "Will it cancel orders on its own?",
@@ -245,7 +245,7 @@ const FAQ = [
   },
   {
     q: "What customer data does MaxFlow keep?",
-    a: "Only what it needs to send messages: the customer's first name, phone number, order number and total. It's deleted when you uninstall the app or Shopify asks us to redact it.",
+    a: "Only what it needs to send messages: the customer's first name, phone number, city, order number, total and tracking number. Your courier API keys are stored encrypted. It's all deleted when you uninstall the app or Shopify asks us to redact it.",
   },
 ];
 
@@ -408,11 +408,11 @@ export default function Landing() {
           <div className={styles.couriersHead}>
             <h2 className={styles.h2}>Works with the couriers you already use</h2>
             <p className={styles.lead}>
-              Keep your courier app. When it adds tracking or a delivery update to the Shopify order, MaxFlow tells your customer on WhatsApp.
+              Keep your courier and its Shopify app. MaxFlow reads each parcel’s delivery status from Shopify and tells your customer on WhatsApp at every step. If your courier app doesn’t update the status, MaxFlow checks these couriers for you.
             </p>
           </div>
           <CourierMarquee />
-          <p className={styles.couriersMore}>And 50+ more through multi-courier apps.</p>
+          <p className={styles.couriersMore}>Any other courier works when its Shopify app updates delivery status on the order.</p>
         </section>
 
         {/* How it works: a plain numbered list */}

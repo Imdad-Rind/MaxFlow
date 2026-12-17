@@ -17,15 +17,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     await db.$transaction([
       db.codOrder.deleteMany({ where: { shop, OR: [{ id: { in: orderIds } }, { phone: { in: phones } }] } }),
       db.message.deleteMany({ where: { shop, OR: [{ orderId: { in: orderIds } }, { phone: { in: phones } }] } }),
-      db.optOut.deleteMany({ where: { shop, phone: { in: phones } } }),
+      db.shipment.deleteMany({ where: { shop, OR: [{ orderId: { in: orderIds } }, { phone: { in: phones } }] } }),
       db.cart.deleteMany({ where: { shop, OR: [{ phone: { in: phones } }, { customerId: p.customer?.id ? `gid://shopify/Customer/${p.customer.id}` : "-" }] } }),
     ]);
   } else if (t === "SHOP_REDACT") {
     await db.$transaction([
       db.codOrder.deleteMany({ where: { shop } }),
       db.message.deleteMany({ where: { shop } }),
-      db.optOut.deleteMany({ where: { shop } }),
       db.cart.deleteMany({ where: { shop } }),
+      db.shipment.deleteMany({ where: { shop } }),
       db.shop.deleteMany({ where: { shop } }),
     ]);
   }
