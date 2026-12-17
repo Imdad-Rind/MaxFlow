@@ -333,7 +333,7 @@ export default function Landing() {
                 <Icon name="check" /> Urdu, Roman Urdu and English
               </li>
               <li>
-                <Icon name="check" /> $9.99 a month, no per-message fees
+                <Icon name="check" /> $8.99 a month after a 10-day free trial, no per-message fees
               </li>
             </ul>
           </div>
@@ -525,9 +525,9 @@ export default function Landing() {
             <article className={styles.plan}>
               <h3>Starter</h3>
               <p className={styles.price}>
-                $9.99 <small>a month</small>
+                $8.99 <small>a month</small>
               </p>
-              <p className={styles.muted}>Billed through Shopify. Cancel anytime.</p>
+              <p className={styles.muted}>10-day free trial. Billed through Shopify. Cancel anytime.</p>
               <ul>
                 {STARTER.map((it) => (
                   <li key={it}>

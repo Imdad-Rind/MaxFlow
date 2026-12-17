@@ -27,6 +27,8 @@ What's left before MaxFlow Starter goes on the Shopify App Store. The code side 
 | `EVOLUTION_API_KEY` | the gateway's `AUTHENTICATION_API_KEY` |
 | `BILLING_TEST` | leave unset in production. `true` makes every charge a test charge. Development stores always get test charges. |
 | `NODE_ENV` | `production` (the Dockerfile sets it) |
+| `RESEND_API_KEY` | API key from a Resend account, for the email merchants get when their WhatsApp has been unlinked for 5 minutes. Without it, the alert is only logged. |
+| `ALERT_FROM` | sender for those emails on a domain verified in Resend, e.g. `MaxFlow <alerts@maxfloww.cloud>` |
 | `SKIP_BILLING` | leave unset in production. `true` turns billing off, for our own store's custom-distribution app only (custom apps can't use the Billing API). On the public app it would make MaxFlow free for everyone. |
 
 ## 3. Shopify app setup
@@ -34,7 +36,7 @@ What's left before MaxFlow Starter goes on the Shopify App Store. The code side 
 - Create a separate production app ("MaxFlow") in the Dev Dashboard. Keep "MaxFlow dev" for testing.
 - Add a `shopify.app.production.toml` with the production client ID and URLs, then run `shopify app deploy --config production`. Scopes and webhooks come from the toml.
 - Distribution: **Public** (App Store). This choice can't be undone.
-- Pricing: MaxFlow charges through the Billing API (Starter, $9.99 every 30 days, no trial), so pick that option in the listing's pricing, not Shopify's hosted ("managed") pricing.
+- Pricing: MaxFlow charges through the Billing API (Starter, $8.99 every 30 days, 10-day free trial), so pick that option in the listing's pricing, not Shopify's hosted ("managed") pricing.
 - Protected customer data: request **name, phone, address** (no email) on the production app, and fill in the data-use reasons: COD confirmation, order updates, cart reminders. This is needed for `orders/*`, `checkouts/*` and customer phone numbers.
 - Reinstall on the test store after deploying, because the scopes changed (`read_customers`, `read_fulfillments`, `read_products` were added, then `write_customers` and `write_fulfillments`). Installed stores approve the new permissions the next time they open the app.
 
@@ -49,7 +51,7 @@ What's left before MaxFlow Starter goes on the Shopify App Store. The code side 
 
 These couldn't be done locally. Run them on a hosted URL with a store that can take orders (a Partner development store, or a paid store):
 
-1. Install, then approve the $9.99 test charge, then the dashboard opens.
+1. Install, then approve the $8.99 test charge, then the dashboard opens.
 2. Connect WhatsApp by scanning the QR, then send a test message.
 3. Place a COD order, then reply "1" from the customer's phone. The order should get the `MaxFlow confirmed` tag.
 4. Abandon a checkout with a phone number and SMS marketing ticked. One hour later a WhatsApp message arrives.

@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import type { Cart, CodOrder, Shipment, Shop } from "@prisma/client";
 import db from "./db.server";
 import { authenticate, unauthenticated } from "./shopify.server";
-import { fill, inbound, intent, isMuted, isQuiet, monthStart, offerConsent, STARTER, waPhone, type MessageKey } from "./cod";
+import { alertDue, fill, inbound, intent, isMuted, isQuiet, monthStart, offerConsent, sendsPerTick, STARTER, waPhone, type MessageKey } from "./cod";
 import { canTrack, COURIERS, courierOf } from "./courier";
 import { classify, type Stage } from "./stage";
 
@@ -146,7 +146,7 @@ export async function queue(s: Shop, m: Out & { key: string }) {
 }
 
 const say = (s: Shop, key: MessageKey, o: { name: string; customer?: string; total?: string }, extra = {}) =>
-  fill(s.language, key, { store: s.storeName, order: o.name, customer: o.customer, total: o.total, ...extra });
+  fill(s.language, key, { store: s.storeName, order: o.name, customer: o.customer, total: o.total, ...extra }, s.texts);
 
 // --- Shopify ---
 async function shopifyAdmin(shop: string) {
@@ -223,9 +223,9 @@ async function finish(s: Shop, o: CodOrder, state: "CONFIRMED" | "CANCELLED" | "
 
 // --- Scheduler: COD asks, reminders, expiry, and the outbox ---
 const hoursFromNow = (h: number) => new Date(Date.now() + h * 3_600_000);
-// ponytail: one fixed pace per WhatsApp number, since bursts from a QR-linked number get it banned.
-// Make it slower for new numbers (warm-up) or per plan when needed.
-const SENDS_PER_MINUTE = 10;
+// Bursts from a QR-linked number get it banned, so proactive messages go out one at a time, `sendGap` seconds apart
+// (the merchant's setting) with ±30% randomness. Replies to a customer who just wrote go out right away.
+const pause = (s: Shop) => new Promise((r) => setTimeout(r, s.sendGap * (700 + Math.random() * 600)));
 let running = false;
 
 export async function tick() {
@@ -233,19 +233,62 @@ export async function tick() {
   running = true;
   try {
     const shops = await db.shop.findMany({ where: { waInstance: { not: "" }, plan: { not: "" } } });
-    for (const s of shops) await tickShop(s).catch((e) => console.error("MaxFlow tick", s.shop, e));
+    // Each store sends from its own WhatsApp number, so their pauses run side by side.
+    await Promise.all(
+      shops.map((s) =>
+        syncWebhook(s) // no gateway call unless our webhook URL changed
+          .then(() => alertIfDown(s))
+          .then(() => tickShop(s))
+          .catch((e) => console.error("MaxFlow tick", s.shop, e)),
+      ),
+    );
   } finally {
     running = false;
   }
 }
 
+// Emails the merchant once their WhatsApp has been unlinked for 5 minutes, so they re-link before customers notice.
+// The gateway tells us about the disconnect (connection.update in handleWhatsapp), so this only reads our database.
+// Messages wait meanwhile and go out after re-linking. Needs RESEND_API_KEY and ALERT_FROM; without them it only logs.
+async function alertIfDown(s: Shop) {
+  if (!alertDue(s.waDownAt, s.waAlerted)) return;
+  await db.shop.update({ where: { shop: s.shop }, data: { waAlerted: true } }); // once, even if sending fails
+  const res = await (await shopifyAdmin(s.shop)).graphql(`#graphql
+    query maxflowShopEmail { shop { email name } }`);
+  const shop = (await res.json()).data?.shop;
+  const { RESEND_API_KEY: key, ALERT_FROM: from } = process.env;
+  if (!shop?.email || !key || !from) return console.warn("MaxFlow: WhatsApp unlinked, no alert email sent", s.shop);
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from,
+      to: shop.email,
+      subject: `${shop.name}: your WhatsApp is disconnected from MaxFlow`,
+      text:
+        `Your store's WhatsApp number was unlinked from MaxFlow, so order and shipping messages are waiting.\n\n` +
+        `Nothing is lost. Open MaxFlow in your Shopify admin and scan the QR code again, and the waiting messages go out:\n` +
+        `https://admin.shopify.com/store/${s.shop.replace(".myshopify.com", "")}/apps\n\n` +
+        `On your phone, check that WhatsApp is open and online, and that MaxFlow is still listed under Linked devices.`,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch((e: unknown) => new Response(String(e), { status: 599 }));
+  if (!r.ok) console.error("MaxFlow disconnect email", s.shop, r.status, await r.text());
+}
+
 async function tickShop(s: Shop) {
   if (isQuiet(new Date(), s.quietStart, s.quietEnd)) return;
 
+  const budget = sendsPerTick(s.sendGap);
+  let sent = 0;
+  const paced = async (m: Out, rowId?: string) => {
+    if (sent++) await pause(s);
+    return send(s, m, rowId);
+  };
   const due = await db.codOrder.findMany({
     where: { shop: s.shop, state: { in: ["PENDING", "AWAITING"] }, nextAt: { lte: new Date() } },
     orderBy: { nextAt: "asc" },
-    take: SENDS_PER_MINUTE,
+    take: budget,
   });
   const carts = await db.cart.findMany({ where: { shop: s.shop, state: "WAITING", sendAt: { lte: new Date() } }, take: 20 });
   await trackShipments(s).catch((e) => console.error("MaxFlow tracking", s.shop, e)); // queues stage messages
@@ -257,14 +300,14 @@ async function tickShop(s: Shop) {
   // Order messages go to every customer who ordered; STOP only stops offers (carts, broadcasts).
   for (const o of due) {
     if (o.state === "PENDING") {
-      const r = await send(s, { phone: o.phone, body: say(s, "ask", o), imageUrl: o.imageUrl, orderId: o.id });
+      const r = await paced({ phone: o.phone, body: say(s, "ask", o), imageUrl: o.imageUrl, orderId: o.id });
       await db.codOrder.update({
         where: { id: o.id },
         data: r === "failed" ? { state: "FAILED", nextAt: null } : { state: "AWAITING", nextAt: hoursFromNow(s.reminderHours) },
       });
       if (r === "queued") return; // gateway unreachable: try again next tick
     } else if (!o.reminded) {
-      const r = await send(s, { phone: o.phone, body: say(s, "reminder", o), orderId: o.id });
+      const r = await paced({ phone: o.phone, body: say(s, "reminder", o), orderId: o.id });
       await db.codOrder.update({ where: { id: o.id }, data: { reminded: true, nextAt: hoursFromNow(s.expireHours) } });
       if (r === "queued") return;
     } else if (s.autoCancel) {
@@ -277,14 +320,14 @@ async function tickShop(s: Shop) {
   for (const c of carts) await recoverCart(s, c);
 
   // Order updates go before broadcast messages, within this minute's pace.
-  const left = SENDS_PER_MINUTE - due.length; // each due order sends at most one message
+  const left = budget - sent;
   if (left <= 0) return;
   const where = { shop: s.shop, status: "queued" };
   const queued = [
     ...(await db.message.findMany({ where: { ...where, orderId: { not: null } }, orderBy: { createdAt: "asc" }, take: left })),
     ...(await db.message.findMany({ where: { ...where, orderId: null }, orderBy: { createdAt: "asc" }, take: left })),
   ].slice(0, left);
-  for (const m of queued) if ((await send(s, m, m.id)) === "queued") return;
+  for (const m of queued) if ((await paced(m, m.id)) === "queued") return;
 }
 
 // --- Shipments: shipped, then each delivery stage, as in our WooCommerce plugin ---
@@ -385,7 +428,7 @@ function shipmentText(s: Shop, sh: Shipment, key: MessageKey) {
     city: sh.city || fill(s.language, "yourCity", {}),
     tracking: lines.length ? `\n\n${lines.join("\n")}` : "",
     pay: fill(s.language, sh.pay ? "payCash" : "payPaid", { amount: sh.pay }),
-  });
+  }, s.texts);
 }
 
 // Stages only move forward, except out for delivery and attempted, which can alternate (the rider tries again).
@@ -542,7 +585,7 @@ async function recoverCart(s: Shop, c: Cart) {
   const consent = used < STARTER.cartsPerMonth ? await customerConsent(s.shop, c.customerId) : "out";
   const allowed = consent === "in" || (consent === "none" && c.smsConsent); // ticked "text me" at checkout, never said STOP
   if (!allowed) return db.cart.update({ where: { token: c.token }, data: { state: "SKIPPED" } });
-  const body = fill(s.language, "cart", { customer: c.customer, store: s.storeName, total: c.total, url: c.url });
+  const body = fill(s.language, "cart", { customer: c.customer, store: s.storeName, total: c.total, url: c.url }, s.texts);
   await queue(s, { phone: c.phone, body, imageUrl: await productImage(s.shop, c.productId), key: `cart:${c.token}` });
   await db.cart.update({ where: { token: c.token }, data: { state: "SENT" } });
 }
@@ -593,9 +636,10 @@ g.maxflowTimer = setInterval(() => tick().catch(console.error), 60_000);
 // The gateway posts each store's events to its own URL, with the store's secret in a header.
 export const WEBHOOK_SECRET_HEADER = "x-maxflow-secret";
 
-// Registers our webhook with the gateway when the app URL or the instance changed. Failures are logged for us, not shown to merchants.
+// Registers our webhook with the gateway when the app URL, the instance or the event list changed. Failures are logged
+// for us, not shown to merchants. Bump `v` when changing `events`, so every store re-registers on the next tick.
 export async function syncWebhook(s: Shop, force = false) {
-  const url = `${process.env.SHOPIFY_APP_URL}/webhooks/whatsapp/${s.shop}`;
+  const url = `${process.env.SHOPIFY_APP_URL}/webhooks/whatsapp/${s.shop}?v=2`;
   if (!s.waInstance || (!force && s.waWebhookUrl === url)) return;
   const r = await evo(`/webhook/set/${inst(s)}`, {
     webhook: {
@@ -604,7 +648,7 @@ export async function syncWebhook(s: Shop, force = false) {
       headers: { [WEBHOOK_SECRET_HEADER]: s.webhookSecret },
       byEvents: false,
       base64: false,
-      events: ["MESSAGES_UPSERT", "MESSAGES_UPDATE"],
+      events: ["MESSAGES_UPSERT", "MESSAGES_UPDATE", "CONNECTION_UPDATE"],
     },
   });
   if (!ok(r)) return console.error("MaxFlow webhook/set", s.shop, r.status, r.json);
@@ -614,6 +658,13 @@ export async function syncWebhook(s: Shop, force = false) {
 const ACK = ["sent", "delivered", "read"];
 
 export async function handleWhatsapp(s: Shop, e: Parameters<typeof inbound>[0]) {
+  // Linked again: clear the disconnect. Unlinked: start the 5-minute clock for the alert (alertIfDown).
+  if (e.event === "connection.update") {
+    const state = e.data?.state;
+    if (state === "open" && (s.waDownAt || s.waAlerted)) await db.shop.update({ where: { shop: s.shop }, data: { waDownAt: null, waAlerted: false } });
+    if (state === "close" && !s.waDownAt) await db.shop.update({ where: { shop: s.shop }, data: { waDownAt: new Date() } });
+    return;
+  }
   const m = inbound(e);
   if (!m) return;
   if ("ack" in m) {

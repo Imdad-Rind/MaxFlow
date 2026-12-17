@@ -8,8 +8,8 @@ import db from "../db.server";
 import { requirePlan, shopRow, tick } from "../maxflow.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { language, reminderHours, expireHours, autoCancel, quietStart, quietEnd } = await shopRow(await authenticate.admin(request));
-  return { language, reminderHours, expireHours, autoCancel, quietStart, quietEnd };
+  const { language, returnFee, reminderHours, expireHours, autoCancel, quietStart, quietEnd } = await shopRow(await authenticate.admin(request));
+  return { language, returnFee, reminderHours, expireHours, autoCancel, quietStart, quietEnd };
 };
 
 const int = (v: FormDataEntryValue | null, min: number, max: number, fallback: number) => {
@@ -28,6 +28,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       language: ["en", "ur", "roman"].includes(language) ? language : "roman",
       autoCancel: f.has("autoCancel"),
       reminderHours: int(f.get("reminderHours"), 1, 72, current.reminderHours),
+      returnFee: int(f.get("returnFee"), 0, 100_000, current.returnFee),
       expireHours: int(f.get("expireHours"), 1, 168, current.expireHours),
       quietStart: int(f.get("quietStart"), 0, 23, current.quietStart),
       quietEnd: int(f.get("quietEnd"), 0, 23, current.quietEnd),
@@ -69,6 +70,13 @@ export default function Settings() {
 
         <s-section heading="COD confirmation">
           <s-stack gap="base">
+            <s-number-field
+              label="Your cost of a refused COD parcel (Rs)"
+              name="returnFee"
+              value={String(s.returnFee)}
+              min={0}
+              details="Delivery and return charges you pay when a COD customer refuses the parcel. Home uses it to estimate what MaxFlow saved you."
+            />
             <s-number-field label="Send a reminder after (hours)" name="reminderHours" value={String(s.reminderHours)} min={1} max={72} />
             <s-number-field label="Close unanswered orders after (hours)" name="expireHours" value={String(s.expireHours)} min={1} max={168} />
             <s-checkbox

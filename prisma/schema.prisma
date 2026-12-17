@@ -53,6 +53,11 @@ model Shop {
   broadcastCount Int     @default(0)
   courierKeys    String  @default("") // the merchant's courier API keys, encrypted (see seal() in maxflow.server.ts)
   muted          String  @default("") // notifications the merchant turned off, comma-separated message keys (Notifications tab)
+  texts          String  @default("{}") // the merchant's own message texts, JSON {"shipped:roman": "..."} (Notifications tab)
+  waDownAt       DateTime? // when the store's WhatsApp got unlinked (gateway "connection.update" close); null while linked
+  waAlerted      Boolean @default(false) // the merchant was emailed about this disconnection, or disconnected it themselves
+  returnFee      Int     @default(300) // PKR the merchant loses on a refused COD parcel, for the savings estimate on Home
+  sendGap        Int     @default(10) // seconds between proactive messages, randomised ±30%: bursts get QR-linked numbers banned
 }
 
 // COD confirmation state machine, one row per Shopify order

@@ -19,6 +19,7 @@ export function waPhone(raw?: string | null): string | null {
 type EvolutionEvent = {
   event?: string;
   data?: {
+    state?: string; // connection.update: open | connecting | close
     keyId?: string; // messages.update
     fromMe?: boolean;
     status?: string;
@@ -55,6 +56,14 @@ export function offerConsent(p: PhoneConsent): "in" | "out" | "none" {
 
 // Notifications the merchant turned off in the Notifications tab (Shop.muted, comma-separated message keys).
 export const isMuted = (muted: string, key: string) => muted.split(",").includes(key);
+
+// Disconnect alerts: once WhatsApp has been unlinked for 5 minutes, email the merchant once. Short blips get no email.
+export const alertDue = (downAt: Date | null, alerted: boolean, now = new Date()) =>
+  !!downAt && !alerted && now.getTime() - downAt.getTime() >= 5 * 60_000;
+
+// Proactive messages per scheduler tick (once a minute) for a gap of `gap` seconds between them. The sends fit in
+// 45 seconds, so with the ±30% randomness they still finish before the next tick.
+export const sendsPerTick = (gap: number) => Math.max(1, Math.floor(45 / Math.max(1, gap)));
 
 export function isCod(gateways: string[] = []) {
   return gateways.some((g) => /cash on delivery|\bcod\b/i.test(g));
@@ -221,8 +230,24 @@ const TEXT = {
 
 export type MessageKey = keyof typeof TEXT;
 
-export function fill(lang: string, key: MessageKey, vars: Record<string, string | null | undefined>) {
-  const tpl = TEXT[key][(lang in TEXT[key] ? lang : "en") as Lang];
+// The default text of a message in a language (unknown languages fall back to English).
+export const defaultText = (lang: string, key: MessageKey) => TEXT[key][(lang in TEXT[key] ? lang : "en") as Lang];
+
+// The merchant's own texts (Shop.texts), keyed "messageKey:lang". Bad JSON counts as none.
+export function customTexts(texts = "{}"): Record<string, string> {
+  try {
+    const t = JSON.parse(texts);
+    return t && typeof t === "object" ? t : {};
+  } catch {
+    return {};
+  }
+}
+
+// Fills a message's {fields}: the merchant's own text for this language if they wrote one, else ours. A custom cart
+// reminder always keeps the STOP line, because marketing must offer a way out.
+export function fill(lang: string, key: MessageKey, vars: Record<string, string | null | undefined>, texts?: string) {
+  const own = texts ? customTexts(texts)[`${key}:${lang}`] : "";
+  const tpl = own ? (key === "cart" && !/\bSTOP\b/.test(own) ? own + defaultText(lang, "stopFooter") : own) : defaultText(lang, key);
   return tpl
     .replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? "")
     .replace(/ +([,!])/g, "$1"); // "Hi , thanks" -> "Hi, thanks" when the name is missing

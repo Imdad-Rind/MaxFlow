@@ -14,9 +14,18 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   await syncWebhook(s); // re-registers when the app URL changed
 
   const since = monthStart();
-  const [whatsapp, orders, sent, delivered, cartsSent, recovered] = await Promise.all([
+  const month = { shop, updatedAt: { gte: since } };
+  const [whatsapp, orders, confirmed, caught, awaiting, tested, firstOrder, parcels, liveCourier, sent, delivered, cartsSent, recovered] = await Promise.all([
     whatsappStatus(s),
     db.codOrder.findMany({ where: { shop }, orderBy: { createdAt: "desc" }, take: 20 }),
+    db.codOrder.count({ where: { ...month, state: "CONFIRMED" } }),
+    db.codOrder.count({ where: { ...month, state: { in: ["CANCELLED", "NO_REPLY"] } } }),
+    db.codOrder.count({ where: { shop, state: "AWAITING" } }),
+    // setup checklist, from what has happened
+    db.message.count({ where: { shop, body: { startsWith: "✅ MaxFlow test" } } }),
+    db.message.count({ where: { shop, direction: "out", orderId: { not: null } } }),
+    db.shipment.count({ where: { shop } }),
+    db.shipment.count({ where: { shop, reported: true } }),
     db.message.count({ where: { shop, direction: "out", status: { in: ["sent", "delivered", "read"] }, createdAt: { gte: since } } }),
     db.message.count({ where: { shop, direction: "out", status: { in: ["delivered", "read"] }, createdAt: { gte: since } } }),
     db.message.count({ where: { shop, key: { startsWith: "cart:" }, createdAt: { gte: since } } }),
@@ -24,7 +33,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   ]);
 
   const broadcastSent = s.broadcastAt && s.broadcastAt >= since ? { at: s.broadcastAt, count: s.broadcastCount } : null;
-  return { whatsappPhone: s.whatsappPhone, whatsapp, orders, sent, delivered, cartsSent, recovered, broadcastSent };
+  const steps = [
+    { label: "Connect your WhatsApp number", done: whatsapp.status === "WORKING" },
+    { label: "Send yourself a test message", done: tested > 0 },
+    { label: "Get your first order message out", done: firstOrder > 0, href: "/app/notifications", link: "Check your messages" },
+    { label: "Turn on live delivery updates", done: liveCourier > 0 || s.courierKeys !== "", href: "/app/couriers", link: "Open Couriers", hint: parcels ? "" : "after your first parcel" },
+  ];
+  const saved = { confirmed, caught, rupees: caught * s.returnFee };
+  return { whatsappPhone: s.whatsappPhone, whatsapp, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -50,6 +66,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   }
   if (intent === "disconnect") {
     await disconnectWhatsapp(current);
+    await db.shop.update({ where: { shop: current.shop }, data: { waDownAt: new Date(), waAlerted: true } }); // their choice: no alert
     return { message: "WhatsApp disconnected" };
   }
   if (intent === "test") {
@@ -77,7 +94,9 @@ const when = (d: Date | string) =>
   new Date(d).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" });
 
 export default function Index() {
-  const { whatsappPhone, whatsapp: wa, orders, sent, delivered, cartsSent, recovered, broadcastSent } = useLoaderData<typeof loader>();
+  const { whatsappPhone, whatsapp: wa, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent } =
+    useLoaderData<typeof loader>();
+  const left = steps.filter((st) => !st.done).length;
   const test = useFetcher<typeof action>();
   const link = useFetcher<typeof action>();
   const cast = useFetcher<typeof action>();
@@ -116,13 +135,48 @@ export default function Index() {
         </s-banner>
       )}
 
+      {left > 0 && (
+        <s-section heading={`Get set up: ${steps.length - left} of ${steps.length} done`}>
+          <s-stack gap="small-200">
+            {steps.map((st) => (
+              <s-stack key={st.label} direction="inline" gap="small-200" alignItems="center">
+                <s-icon type={st.done ? "check-circle" : "circle"} tone={st.done ? "success" : "neutral"} />
+                <s-text>{st.label}</s-text>
+                {!st.done && st.hint && <s-text color="subdued">({st.hint})</s-text>}
+                {!st.done && st.href && <s-link href={st.href}>{st.link}</s-link>}
+              </s-stack>
+            ))}
+          </s-stack>
+        </s-section>
+      )}
+
+      <s-section heading="What MaxFlow did for you this month">
+        <s-grid gridTemplateColumns="repeat(auto-fit, minmax(180px, 1fr))" gap="base">
+          {[
+            ["COD orders confirmed", String(saved.confirmed)],
+            ["Fake or unanswered orders caught", String(saved.caught)],
+            ["Return costs saved", `about Rs ${saved.rupees.toLocaleString("en-PK")}`],
+          ].map(([label, value]) => (
+            <s-box key={label} padding="base" background="subdued" borderRadius="base">
+              <s-text color="subdued">{label}</s-text>
+              <s-heading>{value}</s-heading>
+            </s-box>
+          ))}
+        </s-grid>
+        <s-paragraph>
+          <s-text color="subdued">
+            Caught orders were cancelled or never confirmed before you shipped them. The saving counts your return cost per
+            parcel, which you can change in Settings.
+          </s-text>
+        </s-paragraph>
+      </s-section>
+
       <s-section heading="This month">
         <s-grid gridTemplateColumns="repeat(auto-fit, minmax(140px, 1fr))" gap="base">
           {[
             ["Messages sent", sent],
             ["Delivered or read", delivered],
-            ["Awaiting COD reply", orders.filter((o) => o.state === "AWAITING").length],
-            ["COD confirmed", orders.filter((o) => o.state === "CONFIRMED").length],
+            ["Awaiting COD reply", awaiting],
             [`Cart messages (of ${STARTER.cartsPerMonth})`, cartsSent],
             ["Carts recovered", recovered],
           ].map(([label, value]) => (
@@ -134,8 +188,7 @@ export default function Index() {
         </s-grid>
         <s-paragraph>
           <s-text color="subdued">
-            No per-message fees: messages go out from your own WhatsApp number. COD counts cover the 20 most recent
-            orders.
+            No per-message fees: messages go out from your own WhatsApp number.
           </s-text>
         </s-paragraph>
       </s-section>

@@ -18,9 +18,9 @@ const shopify = shopifyApp({
   authPathPrefix: "/auth",
   sessionStorage: new PrismaSessionStorage(prisma),
   distribution: AppDistribution.AppStore,
-  // All plans are paid. Starter: $9.99 every 30 days, no trial.
+  // All plans are paid. Starter: $8.99 every 30 days, after a 10-day free trial.
   billing: {
-    [STARTER.name]: { lineItems: [{ amount: 9.99, currencyCode: "USD", interval: BillingInterval.Every30Days }] },
+    [STARTER.name]: { trialDays: 10, lineItems: [{ amount: 8.99, currencyCode: "USD", interval: BillingInterval.Every30Days }] },
   },
   future: {
     expiringOfflineAccessTokens: true,

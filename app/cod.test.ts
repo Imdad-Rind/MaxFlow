@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cartLink, fill, inbound, intent, isCod, isMuted, isQuiet, monthStart, offerConsent, STARTER, waPhone } from "./cod.ts";
+import { alertDue, cartLink, customTexts, fill, inbound, intent, isCod, isMuted, isQuiet, monthStart, offerConsent, sendsPerTick, STARTER, waPhone } from "./cod.ts";
 
 test("inbound reads Evolution API messages and read receipts", () => {
   const upsert = (key: object, message: object | null = { conversation: "haan" }) => ({ event: "messages.upsert", data: { key, message } });
@@ -111,4 +111,28 @@ test("a turned-off notification is muted, and only that one", () => {
   assert.equal(isMuted("pickedUp,cart", "pickedUp"), true);
   assert.equal(isMuted("pickedUp,cart", "shipped"), false);
   assert.equal(isMuted("", "shipped"), false); // default: everything on
+});
+
+test("messages per minute follow the gap and never burst", () => {
+  assert.equal(sendsPerTick(10), 4); // default: one every ~10 seconds
+  assert.equal(sendsPerTick(5), 9);
+  assert.equal(sendsPerTick(60), 1); // a gap over a minute still sends one a minute
+  assert.equal(sendsPerTick(0), 45); // a bad value can't divide by zero
+});
+
+test("the merchant's own text replaces ours, per language, and a cart reminder keeps STOP", () => {
+  const texts = JSON.stringify({ "shipped:en": "Hey {customer}, {order} is on its way!", "cart:en": "Come back: {url}" });
+  assert.equal(fill("en", "shipped", { customer: "Ali", order: "#7" }, texts), "Hey Ali, #7 is on its way!");
+  assert.match(fill("roman", "shipped", { order: "#7", store: "S" }, texts), /Khushkhabri/); // no roman text: ours
+  assert.match(fill("en", "cart", { url: "https://x" }, texts), /^Come back: https:\/\/x\n\nReply STOP/);
+  assert.deepEqual(customTexts("not json"), {});
+});
+
+test("a disconnect alert is due once, only after 5 minutes unlinked", () => {
+  const now = new Date("2026-12-18T10:00:00Z");
+  const ago = (m: number) => new Date(now.getTime() - m * 60_000);
+  assert.equal(alertDue(null, false, now), false); // linked
+  assert.equal(alertDue(ago(2), false, now), false); // a short blip
+  assert.equal(alertDue(ago(5), false, now), true);
+  assert.equal(alertDue(ago(30), true, now), false); // already emailed, or disconnected on purpose
 });

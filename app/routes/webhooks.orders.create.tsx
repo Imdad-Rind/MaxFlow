@@ -59,7 +59,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       create: { id: o.admin_graphql_api_id, shop, phone, ...order, imageUrl, state: "PENDING", nextAt: new Date() },
     });
   } else if (!isMuted(s.muted, "received")) {
-    const body = fill(s.language, "received", { ...order, order: o.name, store: s.storeName });
+    const body = fill(s.language, "received", { ...order, order: o.name, store: s.storeName }, s.texts);
     await queue(s, { phone, body, imageUrl, orderId: o.admin_graphql_api_id, key: `received:${o.admin_graphql_api_id}` });
   }
   void tick(); // send now instead of waiting for the next minute
