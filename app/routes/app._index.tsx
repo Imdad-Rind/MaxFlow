@@ -6,7 +6,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { monthStart, STARTER, waPhone } from "../cod";
-import { broadcast, connectWhatsapp, disconnectWhatsapp, requirePlan, send, shopRow, syncWebhook, whatsappStatus } from "../maxflow.server";
+import { broadcast, connectWhatsapp, disconnectWhatsapp, requirePlan, send, shopRow, supportLink, syncWebhook, whatsappStatus } from "../maxflow.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const s = await shopRow(await authenticate.admin(request));
@@ -40,7 +40,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     { label: "Turn on live delivery updates", done: liveCourier > 0 || s.courierKeys !== "", href: "/app/couriers", link: "Open Couriers", hint: parcels ? "" : "after your first parcel" },
   ];
   const saved = { confirmed, caught, rupees: caught * s.returnFee };
-  return { whatsappPhone: s.whatsappPhone, whatsapp, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent };
+  return { support: supportLink(shop), whatsappPhone: s.whatsappPhone, whatsapp, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -94,7 +94,7 @@ const when = (d: Date | string) =>
   new Date(d).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" });
 
 export default function Index() {
-  const { whatsappPhone, whatsapp: wa, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent } =
+  const { support, whatsappPhone, whatsapp: wa, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent } =
     useLoaderData<typeof loader>();
   const left = steps.filter((st) => !st.done).length;
   const test = useFetcher<typeof action>();
@@ -131,7 +131,10 @@ export default function Index() {
       )}
       {!connected && wa.status !== "NONE" && !waiting && (
         <s-banner tone="critical" heading="WhatsApp is disconnected">
-          Messages are paused and nothing is lost. Connect WhatsApp again to resume.
+          Messages are paused and nothing is lost. Connect WhatsApp again to resume. Stuck?{" "}
+          <s-link href={support} target="_blank">
+            Contact MaxFlow support
+          </s-link>
         </s-banner>
       )}
 

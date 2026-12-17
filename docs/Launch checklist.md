@@ -28,6 +28,7 @@ What's left before MaxFlow Starter goes on the Shopify App Store. The code side 
 | `BILLING_TEST` | leave unset in production. `true` makes every charge a test charge. Development stores always get test charges. |
 | `NODE_ENV` | `production` (the Dockerfile sets it) |
 | `RESEND_API_KEY` | API key from a Resend account, for the email merchants get when their WhatsApp has been unlinked for 5 minutes. Without it, the alert is only logged. |
+| `SUPPORT_WHATSAPP` | our support WhatsApp number in international format, e.g. `923001234567`, for the "Help on WhatsApp" button on every app page and in the disconnect email. Without it, the button emails hello@maxfloww.cloud. |
 | `ALERT_FROM` | sender for those emails on a domain verified in Resend, e.g. `MaxFlow <alerts@maxfloww.cloud>` |
 | `SKIP_BILLING` | leave unset in production. `true` turns billing off, for our own store's custom-distribution app only (custom apps can't use the Billing API). On the public app it would make MaxFlow free for everyone. |
 

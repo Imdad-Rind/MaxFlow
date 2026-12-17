@@ -247,6 +247,15 @@ export async function tick() {
   }
 }
 
+// How a merchant reaches us: WhatsApp (SUPPORT_WHATSAPP, e.g. 923001234567) with a message naming their store, or
+// email until that's set.
+export function supportLink(shop: string) {
+  const number = (process.env.SUPPORT_WHATSAPP ?? "").replace(/\D/g, "");
+  return number
+    ? `https://wa.me/${number}?text=${encodeURIComponent(`Hi MaxFlow support, I need help with my store ${shop}.`)}`
+    : `mailto:hello@maxfloww.cloud?subject=${encodeURIComponent(`MaxFlow help: ${shop}`)}`;
+}
+
 // Emails the merchant once their WhatsApp has been unlinked for 5 minutes, so they re-link before customers notice.
 // The gateway tells us about the disconnect (connection.update in handleWhatsapp), so this only reads our database.
 // Messages wait meanwhile and go out after re-linking. Needs RESEND_API_KEY and ALERT_FROM; without them it only logs.
@@ -269,7 +278,8 @@ async function alertIfDown(s: Shop) {
         `Your store's WhatsApp number was unlinked from MaxFlow, so order and shipping messages are waiting.\n\n` +
         `Nothing is lost. Open MaxFlow in your Shopify admin and scan the QR code again, and the waiting messages go out:\n` +
         `https://admin.shopify.com/store/${s.shop.replace(".myshopify.com", "")}/apps\n\n` +
-        `On your phone, check that WhatsApp is open and online, and that MaxFlow is still listed under Linked devices.`,
+        `On your phone, check that WhatsApp is open and online, and that MaxFlow is still listed under Linked devices.\n\n` +
+        `Need help? Contact MaxFlow support: ${supportLink(s.shop)}`,
     }),
     signal: AbortSignal.timeout(10_000),
   }).catch((e: unknown) => new Response(String(e), { status: 599 }));
