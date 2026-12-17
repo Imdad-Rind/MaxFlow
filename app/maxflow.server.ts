@@ -3,7 +3,7 @@ import crypto from "node:crypto";
 import type { Cart, CodOrder, Shipment, Shop } from "@prisma/client";
 import db from "./db.server";
 import { authenticate, unauthenticated } from "./shopify.server";
-import { fill, inbound, intent, isQuiet, monthStart, offerConsent, STARTER, waPhone, type MessageKey } from "./cod";
+import { fill, inbound, intent, isMuted, isQuiet, monthStart, offerConsent, STARTER, waPhone, type MessageKey } from "./cod";
 import { canTrack, COURIERS, courierOf } from "./courier";
 import { classify, type Stage } from "./stage";
 
@@ -400,7 +400,7 @@ export async function advance(s: Shop, sh: Shipment, stage: Stage | "shipped" | 
   const { count } = await db.shipment.updateMany({ where: { id: sh.id, stage: sh.stage }, data: { stage, done: FINAL.includes(stage) } });
   if (!count) return; // another update moved it first
   const key = STAGE_MESSAGE[stage];
-  if (!key) return; // returned and cancelled: the customer already knows
+  if (!key || isMuted(s.muted, key)) return; // returned and cancelled: the customer already knows; or turned off
   const day = again ? `:${new Date(Date.now() + 5 * 3_600_000).toISOString().slice(0, 10)}` : "";
   await queue(s, { phone: sh.phone, body: shipmentText(s, sh, key), orderId: sh.orderId, key: `${stage}:${sh.id}${day}` });
 }
@@ -537,6 +537,7 @@ async function productImage(shop: string, id?: string | null): Promise<string | 
 }
 
 async function recoverCart(s: Shop, c: Cart) {
+  if (isMuted(s.muted, "cart")) return db.cart.update({ where: { token: c.token }, data: { state: "SKIPPED" } });
   const used = await db.message.count({ where: { shop: s.shop, key: { startsWith: "cart:" }, createdAt: { gte: monthStart() } } });
   const consent = used < STARTER.cartsPerMonth ? await customerConsent(s.shop, c.customerId) : "out";
   const allowed = consent === "in" || (consent === "none" && c.smsConsent); // ticked "text me" at checkout, never said STOP

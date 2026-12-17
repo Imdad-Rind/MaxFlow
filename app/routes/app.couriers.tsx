@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ActionFunctionArgs, HeadersFunction, LoaderFunctionArgs } from "react-router";
 import { useFetcher, useLoaderData } from "react-router";
 import { useAppBridge } from "@shopify/app-bridge-react";
@@ -55,24 +55,23 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   // check open parcels now, with the new keys
   await db.shipment.updateMany({ where: { shop: session.shop, done: false, cn: { not: "" } }, data: { checkAt: new Date() } });
   void tick();
-  return { message: "Saved" };
+  return { message: "Courier connection saved" };
 };
 
-const STATE = {
-  reports: { tone: "success", badge: "Updates arrive from your courier app", text: "Nothing to set up." },
-  tracked: { tone: "success", badge: "MaxFlow checks this courier", text: "Status updates go to your Shopify orders and your customers." },
-  needsKeys: {
-    tone: "warning",
-    badge: "Recommended",
-    text: "Your courier app adds tracking numbers but doesn’t update delivery status, so customers only get the shipped message. Add the same API key you use in its Shopify app and MaxFlow will send picked up, out for delivery and delivered updates.",
-  },
-  unknown: { tone: "neutral", badge: "Shipped message only", text: "Later updates arrive when its Shopify app updates delivery status on the order." },
+// What each courier gets: the shipped message always comes from the parcel its app books; live updates need either
+// its app to post delivery status to Shopify, or MaxFlow connected to the courier.
+const BADGE = {
+  reports: { tone: "success", label: "Live tracking on" },
+  tracked: { tone: "success", label: "Connected" },
+  needsKeys: { tone: "warning", label: "Live tracking off" },
+  unknown: { tone: "neutral", label: "Shipped message only" },
 } as const;
 
 export default function Couriers() {
   const { couriers } = useLoaderData<typeof loader>();
   const save = useFetcher<typeof action>();
   const shopify = useAppBridge();
+  const [open, setOpen] = useState("");
 
   useEffect(() => {
     if (save.data?.message) shopify.toast.show(save.data.message);
@@ -80,50 +79,87 @@ export default function Couriers() {
 
   return (
     <s-page heading="Couriers">
-      <s-section heading="How it works">
-        <s-paragraph>
-          Keep booking parcels in your courier app. When it marks an order fulfilled with a tracking number, your customer
-          gets the shipped message on WhatsApp. Later updates (picked up, in their city, out for delivery, missed delivery,
-          delivered, coming back) come from the delivery status your courier app adds to the Shopify order.
-        </s-paragraph>
-      </s-section>
-
       <s-section heading="Your couriers">
         {couriers.length === 0 ? (
           <s-paragraph>
-            No parcels yet. Book an order in your courier app as usual; the courier shows up here with what MaxFlow can do
-            for it.
+            No parcels yet. Keep booking in your courier app as usual. Each courier shows up here after its first parcel.
           </s-paragraph>
         ) : (
           <s-stack gap="base">
             {couriers.map((c) => {
-              const st = STATE[c.state as keyof typeof STATE];
+              const live = c.state === "reports" || c.state === "tracked";
+              const canConnect = c.fields.length > 0 && (c.state === "needsKeys" || c.state === "tracked");
               return (
                 <s-box key={c.id} padding="base" borderWidth="base" borderRadius="base">
-                  <s-stack gap="small-200">
-                    <s-heading>
-                      {c.name} <s-badge tone={st.tone}>{st.badge}</s-badge>
-                    </s-heading>
+                  <s-stack gap="base">
+                    <s-stack direction="inline" justifyContent="space-between" alignItems="center">
+                      <s-heading>{c.name}</s-heading>
+                      <s-badge tone={BADGE[c.state as keyof typeof BADGE].tone}>{BADGE[c.state as keyof typeof BADGE].label}</s-badge>
+                    </s-stack>
                     <s-text color="subdued">
-                      {c.parcels} parcel{c.parcels === 1 ? "" : "s"}. {st.text}
+                      {c.parcels} parcel{c.parcels === 1 ? "" : "s"} booked through your {c.name} app
                     </s-text>
-                    {(c.state === "needsKeys" || (c.state === "tracked" && c.fields.length > 0)) && (
-                      <save.Form method="post">
-                        <s-stack gap="small-200">
-                          {c.fields.map(([k, label]) => (
-                            <s-password-field
-                              key={k}
-                              label={label}
-                              name={`${c.id}.${k}`}
-                              autocomplete="off"
-                              placeholder={c.saved ? "Saved. Leave blank to keep" : ""}
-                            />
-                          ))}
-                          {c.saved && <s-checkbox label="Remove saved keys" name={`${c.id}.remove`} />}
-                          <s-button type="submit" {...(save.state !== "idle" ? { loading: true } : {})}>
-                            Save
-                          </s-button>
-                        </s-stack>
+
+                    <s-stack gap="small-200">
+                      <s-stack direction="inline" gap="small-200" alignItems="center">
+                        <s-icon type="check-circle" tone="success" />
+                        <s-text>Shipped message with tracking number</s-text>
+                      </s-stack>
+                      <s-stack direction="inline" gap="small-200" alignItems="center">
+                        <s-icon type={live ? "check-circle" : "alert-circle"} tone={live ? "success" : "warning"} />
+                        <s-text>Picked up, out for delivery and delivered updates</s-text>
+                      </s-stack>
+                    </s-stack>
+
+                    {c.state === "needsKeys" && open !== c.id && (
+                      <s-stack gap="small-200">
+                        <s-text color="subdued">
+                          The {c.name} app books your parcels but doesn’t send their delivery status to Shopify. Connect{" "}
+                          {c.name} once and MaxFlow follows every parcel for you.
+                        </s-text>
+                        <s-button variant="primary" onClick={() => setOpen(c.id)}>
+                          Connect {c.name}
+                        </s-button>
+                      </s-stack>
+                    )}
+                    {c.state === "unknown" && (
+                      <s-text color="subdued">Live updates arrive when its Shopify app shares delivery status with Shopify.</s-text>
+                    )}
+                    {c.state === "tracked" && canConnect && open !== c.id && (
+                      <s-button variant="tertiary" onClick={() => setOpen(c.id)}>
+                        Manage connection
+                      </s-button>
+                    )}
+
+                    {canConnect && open === c.id && (
+                      <save.Form method="post" onSubmit={() => setOpen("")}>
+                        <s-box padding="base" background="subdued" borderRadius="base">
+                          <s-stack gap="base">
+                            <s-paragraph>
+                              Shopify keeps each app’s keys private, so MaxFlow can’t read the one saved in your {c.name} app.
+                              Copy it from your {c.name} merchant portal (API settings) and paste it here. It’s stored
+                              encrypted and used only to check your parcels’ status.
+                            </s-paragraph>
+                            {c.fields.map(([k, label]) => (
+                              <s-password-field
+                                key={k}
+                                label={label}
+                                name={`${c.id}.${k}`}
+                                autocomplete="off"
+                                placeholder={c.saved ? "Saved. Leave blank to keep" : ""}
+                              />
+                            ))}
+                            {c.saved && <s-checkbox label={`Disconnect ${c.name}`} name={`${c.id}.remove`} />}
+                            <s-stack direction="inline" gap="small-200">
+                              <s-button type="submit" variant="primary" {...(save.state !== "idle" ? { loading: true } : {})}>
+                                {c.saved ? "Save" : "Connect"}
+                              </s-button>
+                              <s-button variant="tertiary" onClick={() => setOpen("")}>
+                                Cancel
+                              </s-button>
+                            </s-stack>
+                          </s-stack>
+                        </s-box>
                       </save.Form>
                     )}
                   </s-stack>
@@ -134,10 +170,14 @@ export default function Couriers() {
         )}
       </s-section>
 
-      <s-section slot="aside" heading="Checked by MaxFlow when needed">
+      <s-section slot="aside" heading="How it works">
         <s-stack gap="base">
+          <s-paragraph>
+            Book parcels in your courier app as usual. The moment it adds a tracking number, your customer gets the shipped
+            message. Live updates follow the delivery status in Shopify.
+          </s-paragraph>
           <CourierMarquee />
-          <s-text color="subdued">Any other courier works when its Shopify app updates delivery status on the order.</s-text>
+          <s-text color="subdued">MaxFlow can connect to these couriers when their app doesn’t share delivery status.</s-text>
         </s-stack>
       </s-section>
     </s-page>

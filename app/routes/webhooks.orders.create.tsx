@@ -1,7 +1,7 @@
 import type { ActionFunctionArgs } from "react-router";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import { fill, isCod, waPhone } from "../cod";
+import { fill, isCod, isMuted, waPhone } from "../cod";
 import { queue, tick } from "../maxflow.server";
 
 type Address = { phone?: string | null; first_name?: string | null } | null;
@@ -58,7 +58,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
       update: {},
       create: { id: o.admin_graphql_api_id, shop, phone, ...order, imageUrl, state: "PENDING", nextAt: new Date() },
     });
-  } else {
+  } else if (!isMuted(s.muted, "received")) {
     const body = fill(s.language, "received", { ...order, order: o.name, store: s.storeName });
     await queue(s, { phone, body, imageUrl, orderId: o.admin_graphql_api_id, key: `received:${o.admin_graphql_api_id}` });
   }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cartLink, fill, inbound, intent, isCod, isQuiet, monthStart, offerConsent, STARTER, waPhone } from "./cod.ts";
+import { cartLink, fill, inbound, intent, isCod, isMuted, isQuiet, monthStart, offerConsent, STARTER, waPhone } from "./cod.ts";
 
 test("inbound reads Evolution API messages and read receipts", () => {
   const upsert = (key: object, message: object | null = { conversation: "haan" }) => ({ event: "messages.upsert", data: { key, message } });
@@ -105,4 +105,10 @@ test("a WhatsApp STOP (unsubscribed in Shopify) wins over SMS consent", () => {
   assert.equal(offerConsent(c("UNSUBSCRIBED", "SUBSCRIBED")), "out");
   assert.equal(offerConsent(c("NOT_SUBSCRIBED", "NOT_SUBSCRIBED")), "none");
   assert.equal(offerConsent(null), "none");
+});
+
+test("a turned-off notification is muted, and only that one", () => {
+  assert.equal(isMuted("pickedUp,cart", "pickedUp"), true);
+  assert.equal(isMuted("pickedUp,cart", "shipped"), false);
+  assert.equal(isMuted("", "shipped"), false); // default: everything on
 });

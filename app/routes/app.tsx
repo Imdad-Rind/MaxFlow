@@ -15,6 +15,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 // The app's sections as a tab bar at the top of every page, like courier apps' menus.
 const TABS = [
   ["/app", "Home"],
+  ["/app/notifications", "Notifications"],
   ["/app/couriers", "Couriers"],
   ["/app/logs", "Logs"],
   ["/app/settings", "Settings"],
@@ -27,6 +28,7 @@ export default function App() {
     <AppProvider apiKey={apiKey}>
       <s-app-nav>
         <s-link href="/app">Home</s-link>
+        <s-link href="/app/notifications">Notifications</s-link>
         <s-link href="/app/couriers">Couriers</s-link>
         <s-link href="/app/logs">Logs</s-link>
         <s-link href="/app/settings">Settings</s-link>
@@ -37,7 +39,7 @@ export default function App() {
             key={to}
             to={to}
             end
-            style={({ isActive }) => ({ fontSize: 16, textDecoration: "none", color: isActive ? "#000" : "#6d7175", fontWeight: isActive ? 700 : 500 })}
+            style={({ isActive }) => ({ fontFamily: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif", fontSize: 15, textDecoration: "none", color: isActive ? "#000" : "#6d7175", fontWeight: isActive ? 700 : 500 })}
           >
             {label}
           </NavLink>

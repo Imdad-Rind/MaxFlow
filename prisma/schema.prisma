@@ -52,6 +52,7 @@ model Shop {
   broadcastAt    DateTime? // last broadcast; Starter allows one per calendar month
   broadcastCount Int     @default(0)
   courierKeys    String  @default("") // the merchant's courier API keys, encrypted (see seal() in maxflow.server.ts)
+  muted          String  @default("") // notifications the merchant turned off, comma-separated message keys (Notifications tab)
 }
 
 // COD confirmation state machine, one row per Shopify order

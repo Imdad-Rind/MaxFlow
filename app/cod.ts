@@ -53,6 +53,9 @@ export function offerConsent(p: PhoneConsent): "in" | "out" | "none" {
   return p?.whatsAppMarketingConsent?.state === "SUBSCRIBED" || p?.smsMarketingConsent?.state === "SUBSCRIBED" ? "in" : "none";
 }
 
+// Notifications the merchant turned off in the Notifications tab (Shop.muted, comma-separated message keys).
+export const isMuted = (muted: string, key: string) => muted.split(",").includes(key);
+
 export function isCod(gateways: string[] = []) {
   return gateways.some((g) => /cash on delivery|\bcod\b/i.test(g));
 }

@@ -8,8 +8,8 @@ import db from "../db.server";
 import { requirePlan, shopRow, tick } from "../maxflow.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { language, codEnabled, reminderHours, expireHours, autoCancel, quietStart, quietEnd } = await shopRow(await authenticate.admin(request));
-  return { language, codEnabled, reminderHours, expireHours, autoCancel, quietStart, quietEnd };
+  const { language, reminderHours, expireHours, autoCancel, quietStart, quietEnd } = await shopRow(await authenticate.admin(request));
+  return { language, reminderHours, expireHours, autoCancel, quietStart, quietEnd };
 };
 
 const int = (v: FormDataEntryValue | null, min: number, max: number, fallback: number) => {
@@ -26,7 +26,6 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     where: { shop: session.shop },
     data: {
       language: ["en", "ur", "roman"].includes(language) ? language : "roman",
-      codEnabled: f.has("codEnabled"),
       autoCancel: f.has("autoCancel"),
       reminderHours: int(f.get("reminderHours"), 1, 72, current.reminderHours),
       expireHours: int(f.get("expireHours"), 1, 168, current.expireHours),
@@ -70,7 +69,6 @@ export default function Settings() {
 
         <s-section heading="COD confirmation">
           <s-stack gap="base">
-            <s-checkbox label="Ask COD customers to confirm their order" name="codEnabled" {...on(s.codEnabled)} />
             <s-number-field label="Send a reminder after (hours)" name="reminderHours" value={String(s.reminderHours)} min={1} max={72} />
             <s-number-field label="Close unanswered orders after (hours)" name="expireHours" value={String(s.expireHours)} min={1} max={168} />
             <s-checkbox
