@@ -4,14 +4,27 @@
 type Lang = "en" | "ur" | "roman";
 type Intent = "yes" | "no" | "stop" | "start" | "unknown";
 
+// Store country -> calling code and a sample local number. Numbers that carry their country code
+// (+44…, 0044…) work from any country; local ones (0300 1234567) need the store's country here.
+// ponytail: only the countries we focus on; add a row per country when stores there sign up.
+export const COUNTRIES: Record<string, { dial: string; example: string }> = {
+  PK: { dial: "92", example: "0300 1234567" },
+  IN: { dial: "91", example: "98765 43210" },
+  BD: { dial: "880", example: "01712 345678" },
+};
+export const phoneExample = (country: string) => COUNTRIES[country]?.example ?? "+44 7700 900123";
+
 // Shopify phone -> WhatsApp number in international digits (923001234567).
-// shortcut: local numbers are assumed Pakistani; add a store country setting when selling outside Pakistan.
-export function waPhone(raw?: string | null): string | null {
-  let d = (raw ?? "").replace(/\D/g, "");
+export function waPhone(raw?: string | null, country = "PK"): string | null {
+  const s = (raw ?? "").trim();
+  let d = s.replace(/\D/g, "");
+  const dial = COUNTRIES[country]?.dial;
   if (d.startsWith("00")) d = d.slice(2);
-  if (d.startsWith("0") && d.length === 11) d = "92" + d.slice(1); // 03001234567
-  if (d.startsWith("3") && d.length === 10) d = "92" + d; // 3001234567
-  return d.length >= 11 && d.length <= 15 ? d : null;
+  else if (!s.startsWith("+") && dial) {
+    if (d.startsWith("0") && d.length === 11) d = dial + d.slice(1); // 0300 1234567, 01712 345678
+    else if (d.length === 10) d = dial + d; // 300 1234567, 98765 43210
+  }
+  return d.length >= 11 && d.length <= 15 && !d.startsWith("0") ? d : null; // country codes never start with 0
 }
 
 // Evolution API webhook events, reduced to what MaxFlow uses: a read receipt for one of our messages,
@@ -72,10 +85,21 @@ export function isCod(gateways: string[] = []) {
 // Starter plan limits (docs section 16). Other plans raise these later.
 export const STARTER = { name: "Starter", cartsPerMonth: 100, broadcastRecipients: 250, cartDelayMinutes: 60 } as const;
 
-// First moment of the current month in Pakistan time (UTC+5), as a UTC Date.
-export function monthStart(now = new Date()) {
-  const pk = new Date(now.getTime() + 5 * 3_600_000);
-  return new Date(Date.UTC(pk.getUTCFullYear(), pk.getUTCMonth(), 1) - 5 * 3_600_000);
+// Minutes the time zone is ahead of UTC at `date` (300 for Asia/Karachi, 330 for Asia/Kolkata).
+function offset(date: Date, tz: string) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" })
+      .formatToParts(date)
+      .map((x) => [x.type, Number(x.value)]),
+  );
+  return (Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(date.getTime() / 60_000) * 60_000) / 60_000;
+}
+
+// First moment of the current month in the store's time zone, as a UTC Date.
+export function monthStart(now = new Date(), tz = "Asia/Karachi") {
+  const local = new Date(now.getTime() + offset(now, tz) * 60_000);
+  const first = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1);
+  return new Date(first - offset(new Date(first), tz) * 60_000);
 }
 
 // Shopify cart permalink that rebuilds the cart: https://{shop}/cart/{variant}:{qty},...
@@ -84,9 +108,9 @@ export function cartLink(shop: string, items: { variant_id?: number | null; quan
   return parts.length ? `https://${shop}/cart/${parts.join(",")}` : `https://${shop}/cart`;
 }
 
-// Asia/Karachi is UTC+5 all year (no daylight saving).
-export function isQuiet(date: Date, start: number, end: number) {
-  const h = (date.getUTCHours() + 5) % 24;
+// Quiet hours run on the store's own clock.
+export function isQuiet(date: Date, start: number, end: number, tz = "Asia/Karachi") {
+  const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(date));
   if (start === end) return false;
   return start < end ? h >= start && h < end : h >= start || h < end;
 }

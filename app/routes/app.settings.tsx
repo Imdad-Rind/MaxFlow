@@ -8,8 +8,8 @@ import db from "../db.server";
 import { requirePlan, shopRow, tick } from "../maxflow.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { language, returnFee, reminderHours, expireHours, autoCancel, quietStart, quietEnd } = await shopRow(await authenticate.admin(request));
-  return { language, returnFee, reminderHours, expireHours, autoCancel, quietStart, quietEnd };
+  const { language, returnFee, reminderHours, expireHours, autoCancel, quietStart, quietEnd, timezone, currency } = await shopRow(await authenticate.admin(request));
+  return { language, returnFee, reminderHours, expireHours, autoCancel, quietStart, quietEnd, timezone, currency };
 };
 
 const int = (v: FormDataEntryValue | null, min: number, max: number, fallback: number) => {
@@ -59,7 +59,7 @@ export default function Settings() {
               <s-option value="ur">Urdu</s-option>
               <s-option value="roman">Roman Urdu</s-option>
             </s-select>
-            <s-heading>Quiet hours (UTC+5)</s-heading>
+            <s-heading>Quiet hours ({s.timezone.replace(/_/g, " ")} time)</s-heading>
             <s-grid gridTemplateColumns="1fr 1fr" gap="base">
               <s-number-field label="From (0–23)" name="quietStart" value={String(s.quietStart)} min={0} max={23} />
               <s-number-field label="Until (0–23)" name="quietEnd" value={String(s.quietEnd)} min={0} max={23} />
@@ -71,7 +71,7 @@ export default function Settings() {
         <s-section heading="COD confirmation">
           <s-stack gap="base">
             <s-number-field
-              label="Your cost of a refused COD parcel, in your store’s currency"
+              label={`Your cost of a refused COD parcel (${s.currency})`}
               name="returnFee"
               value={String(s.returnFee)}
               min={0}

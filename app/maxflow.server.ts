@@ -157,27 +157,39 @@ async function shopifyAdmin(shop: string) {
 // Development stores (and BILLING_TEST=true) get test charges, which Shopify never bills.
 // SKIP_BILLING=true: our own custom-distribution app, which can't use the Billing API. Never set it on the public app.
 // The store's row, created on first open. App pages load in parallel, so a racing request may create it first.
+type Admin = Awaited<ReturnType<typeof authenticate.admin>>["admin"];
+
+// The store's name, time zone, currency and country, as Shopify has them now.
+type StoreDetails = { storeName?: string; timezone?: string; currency?: string; country?: string };
+async function storeDetails(admin: Admin): Promise<{ details: StoreDetails; partnerDevelopment: boolean }> {
+  const res = await admin.graphql(`#graphql
+    query maxflowShop { shop { name ianaTimezone currencyCode shopAddress { countryCodeV2 } plan { partnerDevelopment } } }`);
+  const shop = (await res.json()).data?.shop;
+  if (!shop) return { details: {}, partnerDevelopment: false };
+  const details = { storeName: shop.name, timezone: shop.ianaTimezone, currency: shop.currencyCode, country: shop.shopAddress?.countryCodeV2 ?? "PK" };
+  return { details, partnerDevelopment: !!shop.plan?.partnerDevelopment };
+}
+
 export async function shopRow({ admin, session }: Awaited<ReturnType<typeof authenticate.admin>>) {
   const found = await db.shop.findUnique({ where: { shop: session.shop } });
   if (found) return found;
-  const res = await admin.graphql(`#graphql
-    query maxflowShopName { shop { name } }`);
-  const storeName = (await res.json()).data?.shop?.name ?? "";
-  await db.shop.create({ data: { shop: session.shop, storeName, webhookSecret: crypto.randomBytes(24).toString("hex") } }).catch(() => null);
+  const { details } = await storeDetails(admin);
+  const language = !details.country || details.country === "PK" ? "roman" : "en"; // Roman Urdu suits Pakistan; elsewhere English
+  await db.shop.create({ data: { shop: session.shop, ...details, language, webhookSecret: crypto.randomBytes(24).toString("hex") } }).catch(() => null);
   return db.shop.findUniqueOrThrow({ where: { shop: session.shop } });
 }
 
-// The gate for every app page and action: checks the subscription.
+// The gate for every app page and action: checks the subscription, and keeps the store's details current.
 export async function requirePlan(request: Request) {
   const ctx = await authenticate.admin(request);
   await shopRow(ctx);
+  const { details, partnerDevelopment } = await storeDetails(ctx.admin);
+  await db.shop.updateMany({ where: { shop: ctx.session.shop }, data: details });
   if (process.env.SKIP_BILLING === "true") {
     await db.shop.updateMany({ where: { shop: ctx.session.shop }, data: { plan: STARTER.name } });
     return ctx;
   }
-  const res = await ctx.admin.graphql(`#graphql
-    query maxflowShopPlan { shop { plan { partnerDevelopment } } }`);
-  const isTest = process.env.BILLING_TEST === "true" || !!(await res.json()).data?.shop?.plan?.partnerDevelopment;
+  const isTest = process.env.BILLING_TEST === "true" || partnerDevelopment;
   const { appSubscriptions } = await ctx.billing.require({
     plans: [STARTER.name],
     isTest,
@@ -287,7 +299,7 @@ async function alertIfDown(s: Shop) {
 }
 
 async function tickShop(s: Shop) {
-  if (isQuiet(new Date(), s.quietStart, s.quietEnd)) return;
+  if (isQuiet(new Date(), s.quietStart, s.quietEnd, s.timezone)) return;
 
   const budget = sendsPerTick(s.sendGap);
   let sent = 0;
@@ -408,7 +420,7 @@ export async function syncShipment(shop: string, id: string): Promise<Shipment |
     return null;
   }
   const o = f.order;
-  const phone = waPhone(o.phone || o.shippingAddress?.phone || o.billingAddress?.phone || o.customer?.defaultPhoneNumber?.phoneNumber);
+  const phone = waPhone(o.phone || o.shippingAddress?.phone || o.billingAddress?.phone || o.customer?.defaultPhoneNumber?.phoneNumber, (await db.shop.findUnique({ where: { shop } }))?.country);
   if (!phone) return null;
   const t = f.trackingInfo?.[0] ?? {};
   const owed = o.totalOutstandingSet?.shopMoney;
@@ -591,7 +603,7 @@ async function productImage(shop: string, id?: string | null): Promise<string | 
 
 async function recoverCart(s: Shop, c: Cart) {
   if (isMuted(s.muted, "cart")) return db.cart.update({ where: { token: c.token }, data: { state: "SKIPPED" } });
-  const used = await db.message.count({ where: { shop: s.shop, key: { startsWith: "cart:" }, createdAt: { gte: monthStart() } } });
+  const used = await db.message.count({ where: { shop: s.shop, key: { startsWith: "cart:" }, createdAt: { gte: monthStart(new Date(), s.timezone) } } });
   const consent = used < STARTER.cartsPerMonth ? await customerConsent(s.shop, c.customerId) : "out";
   const allowed = consent === "in" || (consent === "none" && c.smsConsent); // ticked "text me" at checkout, never said STOP
   if (!allowed) return db.cart.update({ where: { token: c.token }, data: { state: "SKIPPED" } });
@@ -621,7 +633,7 @@ export async function broadcast(s: Shop, text: string) {
     );
     const data: Audience | undefined = (await res.json()).data?.customers;
     for (const c of data?.nodes ?? []) {
-      const phone = waPhone(c.defaultPhoneNumber?.phoneNumber);
+      const phone = waPhone(c.defaultPhoneNumber?.phoneNumber, s.country);
       if (phone && offerConsent(c.defaultPhoneNumber) === "in") people.add(phone);
     }
     if (!data?.pageInfo?.hasNextPage) break;

@@ -6,11 +6,12 @@ import db from "../db.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const { session } = await authenticate.admin(request);
-  const [messages, parcels] = await Promise.all([
+  const [s, messages, parcels] = await Promise.all([
+    db.shop.findUnique({ where: { shop: session.shop } }),
     db.message.findMany({ where: { shop: session.shop }, orderBy: { createdAt: "desc" }, take: 50 }),
     db.shipment.findMany({ where: { shop: session.shop }, orderBy: { updatedAt: "desc" }, take: 30 }),
   ]);
-  return { messages, parcels };
+  return { messages, parcels, local: { timeZone: s?.timezone ?? "Asia/Karachi", locale: `en-${s?.country ?? "PK"}` } };
 };
 
 const STAGE: Record<string, string> = {
@@ -25,11 +26,11 @@ const STAGE: Record<string, string> = {
   returned: "returned",
   cancelled: "cancelled",
 };
-const when = (d: Date | string) =>
-  new Date(d).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" });
+const when = (d: Date | string, l: { timeZone: string; locale: string }) =>
+  new Date(d).toLocaleString(l.locale, { timeZone: l.timeZone, dateStyle: "medium", timeStyle: "short" });
 
 export default function Logs() {
-  const { messages, parcels } = useLoaderData<typeof loader>();
+  const { messages, parcels, local } = useLoaderData<typeof loader>();
   return (
     <s-page heading="Logs">
       <s-section heading="Parcels" padding="none">
@@ -59,7 +60,7 @@ export default function Logs() {
                     </s-badge>
                   </s-table-cell>
                   <s-table-cell>{p.status || "—"}</s-table-cell>
-                  <s-table-cell>{when(p.updatedAt)}</s-table-cell>
+                  <s-table-cell>{when(p.updatedAt, local)}</s-table-cell>
                 </s-table-row>
               ))}
             </s-table-body>
@@ -83,7 +84,7 @@ export default function Logs() {
             <s-table-body>
               {messages.map((m) => (
                 <s-table-row key={m.id}>
-                  <s-table-cell>{when(m.createdAt)}</s-table-cell>
+                  <s-table-cell>{when(m.createdAt, local)}</s-table-cell>
                   <s-table-cell>
                     {m.direction === "in" ? "From" : "To"} +{m.phone}
                   </s-table-cell>

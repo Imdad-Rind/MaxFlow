@@ -10,7 +10,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   if (t === "CUSTOMERS_REDACT") {
     const p = payload as { customer?: { id?: number; phone?: string | null }; orders_to_redact?: number[] };
-    const phone = waPhone(p.customer?.phone);
+    const phone = waPhone(p.customer?.phone, (await db.shop.findUnique({ where: { shop } }))?.country);
     const orderIds = (p.orders_to_redact ?? []).map((id) => `gid://shopify/Order/${id}`);
     const codPhones = (await db.codOrder.findMany({ where: { shop, id: { in: orderIds } } })).map((o) => o.phone);
     const phones = [...new Set([...(phone ? [phone] : []), ...codPhones])];

@@ -29,7 +29,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const s = await db.shop.findUnique({ where: { shop } });
   if (!s?.waInstance || !s.plan) return new Response(); // not connected or not paying
 
-  const phone = waPhone(o.phone || o.shipping_address?.phone || o.billing_address?.phone || o.customer?.phone);
+  const phone = waPhone(o.phone || o.shipping_address?.phone || o.billing_address?.phone || o.customer?.phone, s.country);
   if (!phone) return new Response();
 
   const order = {

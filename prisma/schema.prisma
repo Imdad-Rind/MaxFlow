@@ -46,7 +46,7 @@ model Shop {
   reminderHours  Int     @default(6)
   expireHours    Int     @default(24)
   autoCancel     Boolean @default(false)
-  quietStart     Int     @default(22) // hour of day, Asia/Karachi
+  quietStart     Int     @default(22) // hour of day in the store's time zone
   quietEnd       Int     @default(9)
   plan           String  @default("") // active Shopify subscription ("Starter"); "" = not paying, nothing is sent
   broadcastAt    DateTime? // last broadcast; Starter allows one per calendar month
@@ -56,8 +56,11 @@ model Shop {
   texts          String  @default("{}") // the merchant's own message texts, JSON {"shipped:roman": "..."} (Notifications tab)
   waDownAt       DateTime? // when the store's WhatsApp got unlinked (gateway "connection.update" close); null while linked
   waAlerted      Boolean @default(false) // the merchant was emailed about this disconnection, or disconnected it themselves
-  returnFee      Int     @default(300) // PKR the merchant loses on a refused COD parcel, for the savings estimate on Home
+  returnFee      Int     @default(300) // what the merchant loses on a refused COD parcel, in the store's currency, for the savings estimate on Home
   sendGap        Int     @default(10) // seconds between proactive messages, randomised ±30%: bursts get QR-linked numbers banned
+  timezone       String  @default("Asia/Karachi") // from Shopify (shop.ianaTimezone), refreshed on every app visit
+  currency       String  @default("PKR") // from Shopify (shop.currencyCode)
+  country        String  @default("PK") // from Shopify (the store's address), for local phone numbers
 }
 
 // COD confirmation state machine, one row per Shopify order

@@ -5,7 +5,7 @@ import { useAppBridge } from "@shopify/app-bridge-react";
 import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
-import { monthStart, STARTER, waPhone } from "../cod";
+import { monthStart, phoneExample, STARTER, waPhone } from "../cod";
 import { broadcast, connectWhatsapp, disconnectWhatsapp, requirePlan, send, shopRow, supportLink, syncWebhook, whatsappStatus } from "../maxflow.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
@@ -13,7 +13,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   const shop = s.shop;
   await syncWebhook(s); // re-registers when the app URL changed
 
-  const since = monthStart();
+  const since = monthStart(new Date(), s.timezone);
   const month = { shop, updatedAt: { gte: since } };
   const [whatsapp, orders, confirmed, caught, awaiting, tested, firstOrder, parcels, liveCourier, sent, delivered, cartsSent, recovered] = await Promise.all([
     whatsappStatus(s),
@@ -39,8 +39,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     { label: "Get your first order message out", done: firstOrder > 0, href: "/app/notifications", link: "Check your messages" },
     { label: "Turn on live delivery updates", done: liveCourier > 0 || s.courierKeys !== "", href: "/app/couriers", link: "Open Couriers", hint: parcels ? "" : "after your first parcel" },
   ];
-  const saved = { confirmed, caught, amount: caught * s.returnFee };
-  return { support: supportLink(shop), whatsappPhone: s.whatsappPhone, whatsapp, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent };
+  const saved = { confirmed, caught, amount: money(caught * s.returnFee, s.currency) };
+  const local = { timeZone: s.timezone, locale: `en-${s.country}`, example: phoneExample(s.country) };
+  return { support: supportLink(shop), whatsappPhone: s.whatsappPhone, local, whatsapp, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -52,15 +53,15 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (intent === "broadcast") {
     const text = String(f.get("text") ?? "").trim();
     if (!text || text.length > 1000) return { error: "Write a message of up to 1000 characters" };
-    if (current.broadcastAt && current.broadcastAt >= monthStart()) return { error: "This month's broadcast is already sent" };
+    if (current.broadcastAt && current.broadcastAt >= monthStart(new Date(), current.timezone)) return { error: "This month's broadcast is already sent" };
     if (!current.waInstance) return { error: "Connect WhatsApp first" };
     const count = await broadcast(current, text);
     return count ? { message: `Broadcast queued for ${count} customers` } : { error: "No customers have agreed to WhatsApp or SMS marketing yet" };
   }
 
   if (intent === "connect") {
-    const phone = waPhone(String(f.get("phone") ?? ""));
-    if (!phone) return { error: "Enter your WhatsApp number, e.g. 0300 1234567" };
+    const phone = waPhone(String(f.get("phone") ?? ""), current.country);
+    if (!phone) return { error: `Enter your WhatsApp number, e.g. ${phoneExample(current.country)}` };
     const error = await connectWhatsapp(current, phone);
     return error ? { error } : { message: "Getting your QR code ready" };
   }
@@ -70,8 +71,8 @@ export const action = async ({ request }: ActionFunctionArgs) => {
     return { message: "WhatsApp disconnected" };
   }
   if (intent === "test") {
-    const phone = waPhone(String(f.get("phone") ?? ""));
-    if (!phone) return { error: "Enter a valid WhatsApp number, e.g. 0300 1234567" };
+    const phone = waPhone(String(f.get("phone") ?? ""), current.country);
+    if (!phone) return { error: `Enter a valid WhatsApp number, e.g. ${phoneExample(current.country)}` };
     if (!current.waInstance) return { error: "Connect WhatsApp first" };
     const r = await send(current, { phone, body: `✅ MaxFlow test message from ${current.storeName}` });
     if (r === "sent") return { message: "Test message sent" };
@@ -90,11 +91,14 @@ const STATE_TONE: Record<string, "info" | "success" | "critical" | "warning" | "
   REVIEW: "warning",
   FAILED: "critical",
 };
-const when = (d: Date | string) =>
-  new Date(d).toLocaleString("en-PK", { timeZone: "Asia/Karachi", dateStyle: "medium", timeStyle: "short" });
+// An amount in the store's currency: Rs 3,000, ₹3,000, ৳3,000.
+const money = (amount: number, currency: string) =>
+  amount.toLocaleString("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 });
+const when = (d: Date | string, l: { timeZone: string; locale: string }) =>
+  new Date(d).toLocaleString(l.locale, { timeZone: l.timeZone, dateStyle: "medium", timeStyle: "short" });
 
 export default function Index() {
-  const { support, whatsappPhone, whatsapp: wa, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent } =
+  const { support, whatsappPhone, local, whatsapp: wa, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent } =
     useLoaderData<typeof loader>();
   const left = steps.filter((st) => !st.done).length;
   const test = useFetcher<typeof action>();
@@ -158,7 +162,7 @@ export default function Index() {
           {[
             ["COD orders confirmed", String(saved.confirmed)],
             ["Fake or unanswered orders caught", String(saved.caught)],
-            ["Return costs saved", `about ${saved.amount.toLocaleString("en-US")}`],
+            ["Return costs saved", `about ${saved.amount}`],
           ].map(([label, value]) => (
             <s-box key={label} padding="base" background="subdued" borderRadius="base">
               <s-text color="subdued">{label}</s-text>
@@ -221,7 +225,7 @@ export default function Index() {
                   <s-table-cell>
                     <s-badge tone={STATE_TONE[o.state] ?? "neutral"}>{o.state.replace("_", " ").toLowerCase()}</s-badge>
                   </s-table-cell>
-                  <s-table-cell>{when(o.updatedAt)}</s-table-cell>
+                  <s-table-cell>{when(o.updatedAt, local)}</s-table-cell>
                 </s-table-row>
               ))}
             </s-table-body>
@@ -232,7 +236,7 @@ export default function Index() {
       <s-section heading="Monthly broadcast">
         {broadcastSent ? (
           <s-paragraph>
-            This month’s broadcast was sent on {when(broadcastSent.at)} to {broadcastSent.count} customers. Your next one is
+            This month’s broadcast was sent on {when(broadcastSent.at, local)} to {broadcastSent.count} customers. Your next one is
             available on the 1st.
           </s-paragraph>
         ) : (
@@ -286,7 +290,7 @@ export default function Index() {
           <link.Form method="post">
             <input type="hidden" name="intent" value="connect" />
             <s-stack gap="base">
-              <s-text-field label="Your store's WhatsApp number" name="phone" value={whatsappPhone} placeholder="0300 1234567" />
+              <s-text-field label="Your store's WhatsApp number" name="phone" value={whatsappPhone} placeholder={local.example} />
               <s-button type="submit" variant="primary" {...busy(link)}>
                 Connect WhatsApp
               </s-button>
@@ -299,7 +303,7 @@ export default function Index() {
         <test.Form method="post">
           <input type="hidden" name="intent" value="test" />
           <s-stack gap="base">
-            <s-text-field label="WhatsApp number" name="phone" placeholder="0300 1234567" />
+            <s-text-field label="WhatsApp number" name="phone" placeholder={local.example} />
             <s-button type="submit" {...busy(test)} {...(connected ? {} : { disabled: true })}>
               Send test
             </s-button>

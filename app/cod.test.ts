@@ -31,6 +31,12 @@ test("waPhone normalizes Pakistani numbers", () => {
   assert.equal(waPhone("+92 300-1234567"), "923001234567");
   assert.equal(waPhone("00923001234567"), "923001234567");
   assert.equal(waPhone("3001234567"), "923001234567");
+  assert.equal(waPhone("98765 43210", "IN"), "919876543210");
+  assert.equal(waPhone("098765 43210", "IN"), "919876543210");
+  assert.equal(waPhone("01712-345678", "BD"), "8801712345678");
+  assert.equal(waPhone("+880 1712 345678", "PK"), "8801712345678"); // has its country code: the store's country doesn't matter
+  assert.equal(waPhone("+44 7700 900123", "XX"), "447700900123");
+  assert.equal(waPhone("07700 900123", "XX"), null); // local number from a country we don't know
   assert.equal(waPhone("+44 7700 900123"), "447700900123");
   assert.equal(waPhone("12345"), null);
   assert.equal(waPhone(null), null);
@@ -51,13 +57,16 @@ test("isCod matches COD gateway names", () => {
   assert.equal(isCod([]), false);
 });
 
-test("isQuiet uses Pakistan time and wraps midnight", () => {
+test("isQuiet uses the store's time zone and wraps midnight", () => {
   const pk = (h: number) => new Date(Date.UTC(2026, 0, 1, (h + 19) % 24)); // UTC = PKT - 5
   assert.equal(isQuiet(pk(23), 22, 9), true);
   assert.equal(isQuiet(pk(3), 22, 9), true);
   assert.equal(isQuiet(pk(9), 22, 9), false);
   assert.equal(isQuiet(pk(15), 22, 9), false);
   assert.equal(isQuiet(pk(15), 9, 9), false);
+  // 21:00 in Karachi is 21:30 in Kolkata and 22:00 in Dhaka
+  assert.equal(isQuiet(pk(21), 22, 9, "Asia/Kolkata"), false);
+  assert.equal(isQuiet(pk(21), 22, 9, "Asia/Dhaka"), true);
 });
 
 test("fill drops the gap when the customer name is missing", () => {
@@ -65,11 +74,14 @@ test("fill drops the gap when the customer name is missing", () => {
   assert.match(fill("xx", "confirmed", { order: "#1" }), /^Thank you/);
 });
 
-test("monthStart is the 1st of the month in Pakistan time", () => {
+test("monthStart is the 1st of the month in the store's time zone", () => {
   // 30 Nov 20:00 UTC is already 1 Dec 01:00 in Karachi
   assert.equal(monthStart(new Date("2026-11-30T20:00:00Z")).toISOString(), "2026-11-30T19:00:00.000Z");
   assert.equal(monthStart(new Date("2026-12-14T12:00:00Z")).toISOString(), "2026-11-30T19:00:00.000Z");
   assert.equal(monthStart(new Date("2026-11-30T18:00:00Z")).toISOString(), "2026-10-31T19:00:00.000Z");
+  assert.equal(monthStart(new Date("2026-12-14T12:00:00Z"), "Asia/Kolkata").toISOString(), "2026-11-30T18:30:00.000Z");
+  assert.equal(monthStart(new Date("2026-12-14T12:00:00Z"), "Asia/Dhaka").toISOString(), "2026-11-30T18:00:00.000Z");
+  assert.equal(monthStart(new Date("2026-07-14T12:00:00Z"), "Europe/London").toISOString(), "2026-06-30T23:00:00.000Z"); // summer time
 });
 
 test("cartLink rebuilds the cart from variants", () => {

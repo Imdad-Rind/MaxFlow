@@ -26,7 +26,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   const s = await db.shop.findUnique({ where: { shop } });
   if (!s?.waInstance || !s.plan || !c.token || c.completed_at) return new Response();
 
-  const phone = waPhone(c.phone || c.sms_marketing_phone || c.shipping_address?.phone || c.billing_address?.phone || c.customer?.phone);
+  const phone = waPhone(c.phone || c.sms_marketing_phone || c.shipping_address?.phone || c.billing_address?.phone || c.customer?.phone, s.country);
   if (!phone) return new Response();
 
   const firstProduct = c.line_items?.find((i) => i.product_id)?.product_id;
