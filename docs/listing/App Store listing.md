@@ -1,6 +1,26 @@
 # MaxFlow App Store listing (draft)
 
-*Dec 18, 2026. Paste into the listing form in the Partner Dashboard. The form shows each field's length limit; shorten there if it complains. Positioning and pricing come from `../Growth and pricing plan.md`.*
+*Updated Dec 18, 2026. Paste into the listing form in the Partner Dashboard. The form shows each field's length limit; shorten there if it complains. Positioning and pricing come from `../Growth and pricing plan.md`; the launch steps are in `../Launch checklist.md`.*
+
+## Where we are (continue from here)
+
+**Done**
+- Shopify's pre-submission code check: 27 of 31 pass, 3 to review (courier logos and "works with" wording, billing switched on for the public app, the template `/auth/login` page), the 1 failure fixed (no myshopify.com form on the website).
+- Live pages: https://maxfloww.cloud, https://maxfloww.cloud/privacy, https://maxfloww.cloud/terms. Neither names our hosting or email providers.
+- App icon (`app-icon-1200.png`), the texts below, the FAQ and the reviewer test steps.
+- In the app: Home (setup checklist, monthly savings), Notifications (on/off, editable texts, sending speed), Couriers, Logs, Settings, WhatsApp support button, disconnect alert emails.
+- Billing: Starter, $8.99 every 30 days, 10-day free trial (Billing API).
+
+**Still to do, in order**
+1. Take the 6 screenshots and record the 2-minute demo video (lists below).
+2. Create the public app in the Partner Dashboard (public distribution; this can't be changed later), and link its config with `shopify app config link`.
+3. Request protected customer data access for it (answers below).
+4. Switch the server to the public app: its `SHOPIFY_API_KEY` and `SHOPIFY_API_SECRET`, remove `SKIP_BILLING`, deploy, and `shopify app deploy` the public app's config. Then reinstall MaxFlow on wearfits from the App Store.
+5. Run the reviewer test steps yourself on a development store.
+6. Settle the Evolution API commercial licence (see the launch checklist).
+7. Fill in the listing with this file and submit for review.
+
+**Website vs listing:** the website shows Premium and Advance as "coming soon". The App Store listing describes only what's live today (Starter): Shopify reviews the listing against the app, so add Premium and Advance to the listing, pricing and screenshots only once they work and can be billed. Never use Meta's or WhatsApp's logos, or "official partner", until MaxFlow is an approved Meta Tech Provider.
 
 ## Assets in this folder
 
@@ -37,7 +57,11 @@ MaxFlow sends WhatsApp messages from your store's own WhatsApp number. Cash on D
 
 Don't write "partnered with" or "official" about any courier; MaxFlow works with them, nothing more (App Store rule 1.1.4).
 
-## Pricing
+## Category and tags
+
+Pick the closest category in the form (order notifications / shipping and delivery tracking). Tags or search terms are below.
+
+## Pricing (listing: Starter only)
 
 - Plan: Starter, $8.99 every 30 days, 10-day free trial.
 - Includes: unlimited order and shipping messages, 100 cart reminders a month, 1 broadcast a month (up to 250 customers who agreed to marketing).
@@ -62,6 +86,14 @@ COD confirmation, WhatsApp, order tracking, Pakistan, fake orders, courier, Urdu
 - **Can my WhatsApp number get banned?** MaxFlow links your number like WhatsApp Web, not through WhatsApp's official Business API. It spaces messages out and respects quiet hours to keep the risk low, but it can't be ruled out. Use 20–30 seconds between messages for a new number.
 - **What does Reply STOP do?** It stops offers only (cart reminders and broadcasts). Order and shipping messages still arrive.
 - **Which couriers work?** Any courier whose Shopify app adds a tracking number. For live updates, connect PostEx, TCS, Leopards, M&P, Trax, Call Courier, BlueEx, Rider, Daewoo Fastex or Tranzo.
+
+## Protected customer data request
+
+In the Partner Dashboard (API access → Protected customer data), for the public app:
+
+- **Data:** name, phone, address (city). Not email.
+- **Why:** to send each customer's own order confirmation, shipping and delivery updates on WhatsApp, to confirm Cash on Delivery orders, and to send cart reminders only to customers who agreed to marketing.
+- **Protections to confirm:** data used only for these features; encrypted in transit (HTTPS); access limited to the MaxFlow team; deleted on Shopify's customer and shop redaction requests; customers' marketing consent read from and saved to Shopify; privacy policy at https://maxfloww.cloud/privacy.
 
 ## Testing instructions for Shopify's reviewer
 
