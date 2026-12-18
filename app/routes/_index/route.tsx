@@ -1,8 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import type { LinksFunction, LoaderFunctionArgs, MetaFunction } from "react-router";
-import { redirect, Form, useLoaderData } from "react-router";
+import { redirect } from "react-router";
 
-import { login } from "../../shopify.server";
 
 import { CoffeeDoodle, SelfieDoodle, SittingReadingDoodle, UnboxingDoodle } from "./doodles";
 import { CourierMarquee } from "../../couriers";
@@ -39,7 +38,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     throw redirect(`/app?${url.searchParams.toString()}`);
   }
 
-  return { showForm: Boolean(login) };
+  // No "enter your myshopify.com" login form: App Store rule 2.3.1. Merchants open MaxFlow from their Shopify admin.
+  return null;
 };
 
 // Simple line icons (24x24, stroke = currentColor).
@@ -270,8 +270,6 @@ function jumpToSection(e: MouseEvent) {
 }
 
 export default function Landing() {
-  const { showForm } = useLoaderData<typeof loader>();
-
   useEffect(() => {
     document.addEventListener("click", jumpToSection);
     return () => document.removeEventListener("click", jumpToSection);
@@ -289,11 +287,6 @@ export default function Landing() {
           <a href="#faq">FAQ</a>
         </nav>
         <div className={styles.navRight}>
-          {showForm && (
-            <a className={styles.textLink} href="#login">
-              Log in
-            </a>
-          )}
           <a className={styles.btn} href={EARLY_ACCESS}>
             Get early access
           </a>
@@ -584,15 +577,7 @@ export default function Landing() {
               <a className={styles.btnLg} href={EARLY_ACCESS}>
                 Get early access
               </a>
-              {showForm && (
-                <Form id="login" className={styles.login} method="post" action="/auth/login">
-                  <label htmlFor="shop">Already using MaxFlow? Open your dashboard</label>
-                  <div>
-                    <input id="shop" type="text" name="shop" placeholder="your-store.myshopify.com" autoComplete="off" />
-                    <button type="submit">Log in</button>
-                  </div>
-                </Form>
-              )}
+              <p className={styles.muted}>Already using MaxFlow? Open it from Apps in your Shopify admin.</p>
             </div>
             <SelfieDoodle className={styles.ctaDoodle} ink="#1c1917" accent="#16a34a" />
           </div>
@@ -610,6 +595,7 @@ export default function Landing() {
           <a href="#features">Features</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
+          <a href="/privacy">Privacy</a>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </nav>
         <p className={styles.copy}>© {new Date().getFullYear()} MaxFlow</p>

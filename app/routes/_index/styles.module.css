@@ -1148,3 +1148,36 @@
     transition: none !important;
   }
 }
+
+/* Long text pages (privacy policy): one readable column with normal lists and spacing. */
+.legal {
+  box-sizing: border-box;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+  line-height: 1.65;
+}
+.legal h1 {
+  margin: 1rem 0 0.25rem;
+  color: var(--ink);
+  font-size: 2.25rem;
+}
+.legal h3 {
+  margin: 2rem 0 0.5rem;
+  color: var(--ink);
+  font-size: 1.2rem;
+}
+.legal p,
+.legal ul {
+  margin: 0 0 1rem;
+}
+.legal ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+.legal li {
+  margin-bottom: 0.5rem;
+}
+.legal a {
+  color: var(--green-dark);
+}

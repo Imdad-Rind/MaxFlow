@@ -43,6 +43,11 @@ What's left before MaxFlow Starter goes on the Shopify App Store. The code side 
 
 ## 4. App Store listing
 
+Drafts and assets are in `docs/listing/` (Dec 18, 2026): `App Store listing.md` (name, texts, features, FAQ, reviewer test steps) and `app-icon-1200.png`. Privacy policy: https://maxfloww.cloud/privacy (`app/routes/privacy.tsx`). Still to do: screenshots and a 2-minute demo video. The landing page no longer asks for a myshopify.com address (App Store rule 2.3.1).
+
+One server, one app: MaxFlow serves one Shopify app at a time. At launch, switch the server's `SHOPIFY_API_KEY` and `SHOPIFY_API_SECRET` to the public app, remove `SKIP_BILLING`, and reinstall MaxFlow on wearfits from the App Store (it then needs a plan like any store).
+
+
 - App name, icon (1200×1200), short and long description, and 3–6 screenshots of the dashboard.
 - Privacy policy URL. It must say what we store: customer phone and first name, order number and total, message text; kept until uninstall or redaction.
 - Support email and an FAQ that covers: "Do I need a WhatsApp Business number?", "What if my phone is offline?" and "What does Reply STOP do?".
