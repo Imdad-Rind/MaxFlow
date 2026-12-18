@@ -223,6 +223,7 @@ const PLANS = [
     sub: "after a 10-day free trial",
     official: false,
     items: [
+      "Unlimited order messages: COD confirmations and shipping updates",
       "COD confirmation with reminders",
       "Order, shipping and delivery updates",
       "Delivery updates from 1,000+ couriers worldwide",
@@ -279,6 +280,10 @@ const FAQ = [
   {
     q: "What happens when a customer replies STOP?",
     a: "They stop getting offers: cart reminders and broadcasts. Updates about orders they placed still arrive, because they expect them. Replying START turns offers back on.",
+  },
+  {
+    q: "Is there a limit on messages?",
+    a: "Not on order messages. COD confirmations, reminders and shipping updates are unlimited, with no per-message fees, because they go out from your own WhatsApp number. Starter includes 100 abandoned cart reminders and one broadcast a month.",
   },
   {
     q: "Will it cancel orders on its own?",
@@ -367,7 +372,10 @@ export default function Landing() {
                 <Icon name="check" /> Messages in any language, in your own words
               </li>
               <li>
-                <Icon name="check" /> $8.99 a month after a 10-day free trial, no per-message fees
+                <Icon name="check" /> Unlimited order messages, no per-message fees
+              </li>
+              <li>
+                <Icon name="check" /> $8.99 a month after a 10-day free trial
               </li>
             </ul>
           </div>
@@ -557,6 +565,10 @@ export default function Landing() {
         {/* Pricing: Starter now, Premium and Advance coming soon */}
         <section id="pricing" className={styles.section}>
           <h2 className={styles.h2}>Plans that grow with your store</h2>
+          <p className={styles.lead}>
+            Many WhatsApp apps cap your messages or charge for each one. On MaxFlow, every COD confirmation and shipping
+            update is included, however many orders you get.
+          </p>
           <div className={styles.pricing}>
             {PLANS.map((p) => (
               <article key={p.name} className={`${styles.plan} ${p.price ? "" : styles.planSoon}`}>

@@ -43,10 +43,11 @@ Stop fake COD orders and keep every customer updated until delivery, on WhatsApp
 
 ## App details
 
-MaxFlow sends WhatsApp messages from your store's own WhatsApp number. Cash on Delivery customers confirm or cancel with one reply, so fake orders never reach your courier. Every parcel is followed from booking to delivery. Works with 1,000+ couriers worldwide through the courier and tracking apps you already use. Every message can be switched off or rewritten in your own words. 10-day free trial, then $8.99 a month with no per-message fees.
+MaxFlow sends WhatsApp messages from your store's own WhatsApp number. Cash on Delivery customers confirm or cancel with one reply, so fake orders never reach your courier. Every parcel is followed from booking to delivery. Works with 1,000+ couriers worldwide through the courier and tracking apps you already use. Every message can be switched off or rewritten in your own words. 10-day free trial, then $8.99 a month with unlimited order messages and no per-message fees.
 
 ## Features
 
+- Unlimited order messages: COD confirmations and shipping updates have no monthly cap and no per-message fees.
 - COD confirmation on WhatsApp: customers reply 1 to confirm or 2 to cancel; orders are tagged in Shopify.
 - Shipping updates from booking to delivery: shipped, picked up, out for delivery, missed delivery, delivered.
 - Works with 1,000+ couriers worldwide: any courier whose Shopify app or a tracking app updates delivery status.
@@ -56,6 +57,8 @@ MaxFlow sends WhatsApp messages from your store's own WhatsApp number. Cash on D
 - See what MaxFlow saved you: confirmed orders, fake orders caught, return costs avoided.
 
 Don't write "partnered with" or "official" about any courier; MaxFlow works with them, nothing more (App Store rule 1.1.4).
+
+Say "unlimited" only about order messages (COD confirmations, reminders and shipping updates). Cart reminders and broadcasts have monthly limits. Don't compare MaxFlow with other apps in the listing; the website can make the general point that many apps cap or charge per message.
 
 ## Category and tags
 
