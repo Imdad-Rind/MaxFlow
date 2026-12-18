@@ -1,21 +1,27 @@
 import styles from "./couriers.module.css";
 
-// Pakistani couriers with their own app on the Shopify App Store, shown on the landing
-// page and in the app. MaxFlow never talks to them: it reads the tracking and delivery
-// updates their app writes to the Shopify order. Logos in public/couriers are one-colour
-// copies of the App Store icons. `h` evens out how big each logo looks (wide ones are
-// shorter); `markOnly` logos have no name in them, so the name is shown beside them.
-const COURIERS = [
+// Couriers shown on the landing page and in the app, international ones first. MaxFlow reads the tracking and delivery
+// updates their Shopify app (or a tracking app) writes to the order, so any courier works;
+// the Pakistani ones can also be checked directly (app/courier.ts). Logos in public/couriers
+// are one-colour copies of the App Store icons. `h` evens out how big each logo looks (wide
+// ones are shorter); `markOnly` logos have no name in them, so the name is shown beside
+// them. Couriers without a logo show their name.
+const COURIERS: { name: string; logo?: string; h?: number; markOnly?: boolean }[] = [
+  { name: "DHL" },
+  { name: "FedEx" },
+  { name: "UPS" },
+  { name: "USPS" },
+  { name: "Aramex" },
+  { name: "Royal Mail" },
+  { name: "Canada Post" },
+  { name: "Australia Post" },
+  { name: "DPD" },
+  { name: "GLS" },
+  { name: "SMSA" },
+  { name: "Delhivery" },
   { name: "PostEx", logo: "postex", h: 24 },
   { name: "TCS", logo: "tcs", h: 31 },
   { name: "Leopards", logo: "leopards", h: 32 },
-  { name: "M&P", logo: "mnp", h: 31 },
-  { name: "Trax", logo: "trax", h: 28, markOnly: true },
-  { name: "Call Courier", logo: "callcourier", h: 31 },
-  { name: "BlueEx", logo: "blueex", h: 29 },
-  { name: "Rider", logo: "rider", h: 30 },
-  { name: "Daewoo Fastex", logo: "daewoo", h: 27 },
-  { name: "Tranzo", logo: "tranzo", h: 30, markOnly: true },
 ];
 
 // The logos scroll sideways in an endless loop, on the landing page and in the app.
@@ -31,8 +37,8 @@ export function CourierMarquee() {
             {COURIERS.map((c) => (
               <li key={c.name}>
                 <span className={styles.logo}>
-                  <img src={`/couriers/${c.logo}.png`} alt={c.markOnly ? "" : c.name} height={c.h} />
-                  {c.markOnly && <strong>{c.name}</strong>}
+                  {c.logo && <img src={`/couriers/${c.logo}.png`} alt={c.markOnly ? "" : c.name} height={c.h} />}
+                  {(c.markOnly || !c.logo) && <strong>{c.name}</strong>}
                 </span>
               </li>
             ))}

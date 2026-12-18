@@ -123,7 +123,10 @@ export default function Couriers() {
                       </s-stack>
                     )}
                     {c.state === "unknown" && (
-                      <s-text color="subdued">Live updates arrive when its Shopify app shares delivery status with Shopify.</s-text>
+                      <s-text color="subdued">
+                        Live updates arrive when its Shopify app shares delivery status with Shopify. If it doesn’t, a
+                        tracking app from the Shopify App Store that updates delivery status turns them on.
+                      </s-text>
                     )}
                     {c.state === "tracked" && canConnect && open !== c.id && (
                       <s-button variant="tertiary" onClick={() => setOpen(c.id)}>
@@ -177,7 +180,10 @@ export default function Couriers() {
             message. Live updates follow the delivery status in Shopify.
           </s-paragraph>
           <CourierMarquee />
-          <s-text color="subdued">MaxFlow can connect to these couriers when their app doesn’t share delivery status.</s-text>
+          <s-text color="subdued">
+            Works with 1,000+ couriers worldwide through their Shopify app or a tracking app. For some couriers whose app
+            doesn’t share delivery status, MaxFlow can also connect directly.
+          </s-text>
         </s-stack>
       </s-section>
     </s-page>

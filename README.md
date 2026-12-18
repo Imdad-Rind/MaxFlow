@@ -1,6 +1,6 @@
 # MaxFlow
 
-WhatsApp automation for Shopify stores in Pakistan: COD order confirmation, order and shipping updates, abandoned cart reminders and a monthly broadcast, in English, Roman Urdu and Urdu. It's an embedded Shopify app. Merchants connect their own WhatsApp number by scanning a QR code.
+WhatsApp automation for Shopify stores worldwide: COD order confirmation, order and shipping updates with 1,000+ couriers, abandoned cart reminders and a monthly broadcast, with every message editable in any language. It's an embedded Shopify app. Merchants connect their own WhatsApp number by scanning a QR code.
 
 - **Product spec:** `docs/MaxFlow WhatsApp Automation, COD, Marketing.md` (section 16 = plan tiers)
 - **Plan, gateway choice, hosting and capacity:** `docs/Analysis, gateway and hosting plan.md`
@@ -76,7 +76,7 @@ Stop the gateway with `docker compose down`. Add `-v` to also delete its session
 ### Things to know
 
 - **`SKIP_BILLING=true` turns billing off.** Apps owned by a store organization (not a Partners account), and custom-distribution apps, can't create charges, and Shopify answers "must be migrated to the Shopify partners area". Never set it on the public app.
-- **Quiet hours** (10 PM–9 AM Pakistan time by default) hold back order messages. For testing at night, set From and Until to `0` in the dashboard's Settings.
+- **Quiet hours** (10 PM–9 AM UTC+5 by default) hold back order messages. For testing at night, set From and Until to `0` in the dashboard's Settings.
 - **Product images:** COD and "order received" messages include the first line item's product photo. Custom line items without a product are sent as text.
 - **`react-router.config.ts` allows form posts from the app's own host.** React Router rejects posts that arrive through a proxy (the CLI tunnel, Caddy) otherwise.
 - **Tests:** `npm test` (unit), `npm run typecheck`, `npm run lint`.

@@ -55,11 +55,11 @@ export default function Settings() {
         <s-section heading="Messages">
           <s-stack gap="base">
             <s-select label="Language" name="language" value={s.language}>
-              <s-option value="roman">Roman Urdu</s-option>
-              <s-option value="ur">Urdu</s-option>
               <s-option value="en">English</s-option>
+              <s-option value="ur">Urdu</s-option>
+              <s-option value="roman">Roman Urdu</s-option>
             </s-select>
-            <s-heading>Quiet hours (Pakistan time)</s-heading>
+            <s-heading>Quiet hours (UTC+5)</s-heading>
             <s-grid gridTemplateColumns="1fr 1fr" gap="base">
               <s-number-field label="From (0–23)" name="quietStart" value={String(s.quietStart)} min={0} max={23} />
               <s-number-field label="Until (0–23)" name="quietEnd" value={String(s.quietEnd)} min={0} max={23} />
@@ -71,7 +71,7 @@ export default function Settings() {
         <s-section heading="COD confirmation">
           <s-stack gap="base">
             <s-number-field
-              label="Your cost of a refused COD parcel (Rs)"
+              label="Your cost of a refused COD parcel, in your store’s currency"
               name="returnFee"
               value={String(s.returnFee)}
               min={0}

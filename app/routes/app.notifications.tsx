@@ -42,12 +42,12 @@ const LANG: Record<string, string> = { en: "English", roman: "Roman Urdu", ur: "
 const sample = (lang: string, store: string) => ({
   customer: "Ayesha",
   order: "#1042",
-  total: "PKR 2,450",
+  total: "USD 24.50",
   store,
-  city: "Lahore",
+  city: "London",
   url: "https://your-store.myshopify.com/cart/…",
-  tracking: "\n\nCourier: PostEx\nTracking: 21435790001473",
-  pay: fill(lang, "payCash", { amount: "PKR 2,450" }),
+  tracking: "\n\nCourier: DHL\nTracking: 1234567890",
+  pay: fill(lang, "payCash", { amount: "USD 24.50" }),
 });
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {

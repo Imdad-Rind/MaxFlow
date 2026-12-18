@@ -10,13 +10,13 @@
 | Notifications on/off for every message | **Built** (Notifications tab, deployed) |
 | Sending speed: seconds between messages, default 10, randomised | **Built** (Notifications tab), not deployed yet |
 | Unlimited order messages; 100 cart reminders and 1 broadcast a month | **Built** (`STARTER` in `app/cod.ts`) |
-| Live courier updates, Urdu / Roman Urdu / English | **Built** |
+| Live courier updates, ready-made messages editable in any language | **Built** |
 | Price $8.99/month (decided Dec 18, 2026) | **Built** (`app/shopify.server.ts`, landing page) |
 | Yearly plan ($89) | Not built (set up with Shopify App Pricing) |
 | Founding price lock | Not built |
 | Editable messages | **Built** (Notifications tab: Edit message on each notification, in the store's language) |
 | Disconnect alerts by email | **Built** with Resend (decided Dec 18, 2026): email after 5 minutes unlinked, from WhatsApp's own connection events. Needs a Resend account, `RESEND_API_KEY` and `ALERT_FROM` on the server |
-| Savings counter on Home | **Built** (confirmed, caught and Rs saved this month; return cost per parcel in Settings, default Rs 300) |
+| Savings counter on Home | **Built** (confirmed, caught and return costs saved this month, in the store's currency; return cost per parcel in Settings, default 300) |
 | Setup checklist | **Built** (Home, until all 4 steps are done) |
 | Shopify App Pricing (hosted billing) | Not built (still Billing API) |
 | Trial messages to the merchant (sections 5) | Not built |
@@ -25,9 +25,9 @@
 
 ## 1. Positioning
 
-**"Stop fake COD orders and keep every customer updated until delivery, on WhatsApp, in Urdu."**
+**"Stop fake COD orders and keep every customer updated until delivery, on WhatsApp, in their language."**
 
-Sell the money MaxFlow saves, not "WhatsApp automation". A Pakistani merchant's biggest leak is COD orders that are refused or returned: they pay delivery and return fees on stock that comes back. MaxFlow owns **COD and delivery in Pakistan**.
+Sell the money MaxFlow saves, not "WhatsApp automation". A COD merchant's biggest leak is orders that are refused or returned: they pay delivery and return fees on stock that comes back. MaxFlow owns **COD and delivery, wherever stores sell cash on delivery**.
 
 ### Closest competitor: WhatFlow (checked Dec 17, 2026)
 
@@ -64,15 +64,15 @@ Example target (an assumption, not market data): **100 paying stores in 90 days*
 
 | Plan | Price | What's in it |
 | --- | --- | --- |
-| **Starter** | **$8.99/month**, or **$89/year** (about 2 months free) | 10-day free trial. COD confirmation, order and live courier updates, Urdu, Roman Urdu and English, editable messages, Notifications on/off, unlimited order messages, 100 cart reminders and 1 broadcast a month |
+| **Starter** | **$8.99/month**, or **$89/year** (about 2 months free) | 10-day free trial. COD confirmation, order and live courier updates, messages editable in any language, Notifications on/off, unlimited order messages, 100 cart reminders and 1 broadcast a month |
 | **Premium** | $19.99/month, only once it's built | From the spec (section 16): COD risk scoring, all couriers, full cart reminder sequences, shared inbox |
 
 Why:
 
 - **Price against WhatFlow:** $8.99 is below WhatFlow's cheapest plan with COD confirmation ($9.99) and includes more, without MaxFlow looking cheap. $4.99 would read as a toy and is hard to raise later.
-- **Value in rupees:** the listing says "about Rs 2,500/month: one stopped fake order pays for it". Check the exchange rate when writing it.
+- **Value in money saved:** the listing says "one stopped fake order pays for the month". Check it against typical return fees in each market.
 - **Loss aversion:** "Every unconfirmed COD order is a gamble."
-- **10-day trial (decided Dec 18, 2026), not 3:** a COD parcel in Pakistan takes 2–6 days, so a shorter trial ends before the merchant sees a delivery; 10 days leaves time to see a few full COD-to-delivery cycles. Once billing moves to Shopify App Pricing (section 4, step 5), Shopify counts used trial days over 180 days, so reinstalling doesn't reset the trial. Our current Billing API code doesn't track that.
+- **10-day trial (decided Dec 18, 2026), not 3:** a COD parcel often takes 2–6 days, so a shorter trial ends before the merchant sees a delivery; 10 days leaves time to see a few full COD-to-delivery cycles. Once billing moves to Shopify App Pricing (section 4, step 5), Shopify counts used trial days over 180 days, so reinstalling doesn't reset the trial. Our current Billing API code doesn't track that.
 - **Unlimited order messages:** messages cost us nothing (they go out from the merchant's own number). Keep caps only on broadcasts and cart reminders.
 - **Yearly plan:** money up front, and yearly payers rarely cancel mid-year.
 - **Founding price:** "The first 100 stores keep $8.99 for life."
@@ -82,7 +82,7 @@ Why:
 
 1. **Editable messages.** Each notification gets an edit box with its fill-in fields (`{customer}`, `{order}`, `{store}`, …), a preview, and Reset to default. Each language keeps its own text. Today every message is fixed text in `app/cod.ts`.
 2. **Disconnect alerts.** When WhatsApp has been unlinked for 5 minutes, email the merchant (Resend) and show a banner. Messages already wait and send after reconnecting, so the listing can say "Never lose a message when WhatsApp disconnects".
-3. **Savings counter on Home:** "This month: 42 COD orders confirmed · 6 fake orders cancelled · about Rs 2,700 in return fees saved". The rupee estimate uses a return fee the merchant can set, with a sensible default.
+3. **Savings counter on Home:** "This month: 42 COD orders confirmed · 6 fake orders cancelled · about 2,700 in return fees saved", in the store's currency. The estimate uses a return fee the merchant can set, with a sensible default.
 4. **Setup checklist:** connect WhatsApp → send a test message → choose a language → connect your courier, with progress ("3 of 4 done").
 5. **Shopify's hosted billing (Shopify App Pricing)** with the 10-day trial and the yearly plan, replacing our own billing code (`billing` in `app/shopify.server.ts`, `requirePlan` in `app/maxflow.server.ts`).
 
@@ -92,32 +92,32 @@ Message the merchant on WhatsApp, the channel they already read:
 
 - **Day 0:** "Welcome. Scan the QR code to go live" (only if not connected yet).
 - **Day 1:** "Your first COD order was confirmed in 4 minutes ✅".
-- **Day 3:** "Connect PostEx so customers get live delivery updates".
-- **Day 5:** "So far: X confirmed, Y fake orders stopped, about Rs Z saved".
+- **Day 3:** "Connect your courier so customers get live delivery updates".
+- **Day 5:** "So far: X confirmed, Y fake orders stopped, about Z saved".
 - **Day 8:** the same summary again, with the numbers so far.
 - **Day 9:** "Your trial ends tomorrow. Your founding price of $8.99 is locked."
 
 ## 6. Shopify App Store
 
 - **Name with search terms**, for example "MaxFlow: COD Confirm & Tracking". Check Shopify's length limit.
-- **First lines of the listing:** the money outcome, then what WhatFlow doesn't have: live courier tracking, Urdu, disconnect alerts.
-- **Screenshots:** real WhatsApp chats in Roman Urdu (COD confirm, out for delivery), plus the Couriers and Notifications tabs.
+- **First lines of the listing:** the money outcome, then what WhatFlow doesn't have: 1,000+ couriers worldwide, messages in any language, disconnect alerts.
+- **Screenshots:** real WhatsApp chats in English (COD confirm, out for delivery), plus the Couriers and Notifications tabs.
 - **Reviews:** ask inside the app after the 10th confirmed order. Never pay or offer discounts for reviews (Shopify forbids it). Reply to every review.
 - **Don't name WhatFlow** in the listing; compare features plainly.
 - **Later:** the "Built for Shopify" badge.
 
-## 7. Channels outside the App Store (Pakistan)
+## 7. Channels outside the App Store
 
-- **Courier partnerships:** co-marketing with PostEx, Leopards and TCS. Fewer refused parcels means fewer returns for them too.
-- **Shopify agencies and freelancers in Pakistan:** a referral share. They set up new stores every week.
-- **Facebook and WhatsApp seller groups:** short Urdu videos and real stores' savings, with their permission.
-- **YouTube in Urdu:** a 3-minute setup video, which also helps support.
+- **Courier partnerships:** co-marketing with couriers that carry a lot of COD. Fewer refused parcels means fewer returns for them too.
+- **Shopify agencies and freelancers:** a referral share. They set up new stores every week.
+- **Facebook and WhatsApp seller groups:** short videos in each market's language and real stores' savings, with their permission.
+- **YouTube:** a 3-minute setup video, which also helps support.
 - **Merchant referrals:** "Refer a store, both get a month free."
-- **Direct outreach:** Pakistani Shopify stores with COD get a 10-minute setup call. Do the first 30 by hand and learn why they buy or don't.
+- **Direct outreach:** Shopify stores with COD get a 10-minute setup call. Do the first 30 by hand and learn why they buy or don't.
 
 ## 8. Keeping stores paying
 
-- **Monthly report on WhatsApp:** fake orders stopped, delivery updates sent, rupees saved.
+- **Monthly report on WhatsApp:** fake orders stopped, delivery updates sent, money saved.
 - **Reliability first:** disconnect alerts, a status page, and a fast reply when WhatsApp breaks.
 - **Exit question on uninstall:** "Why are you leaving?" Fix the top reason each month.
 

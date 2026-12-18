@@ -1,21 +1,21 @@
 # MaxFlow: WhatsApp Automation, COD, Marketing
 
-*Pakistan market · Working draft · Dec 14, 2026 · Items marked (verify) must be checked before building*
+*Global · Working draft · Dec 14, 2026 · Items marked (verify) must be checked before building*
 
 ## 1. Goals
 
-Build a WhatsApp automation app for Shopify merchants in Pakistan. It draws on Whatomatic, WhatFlow, and AiSensy, and targets the gaps they leave for local sellers, especially cash-on-delivery (COD) stores.
+Build a WhatsApp automation app for Shopify merchants worldwide. It draws on Whatomatic, WhatFlow, and AiSensy, and targets the gaps they leave, especially for cash-on-delivery (COD) stores.
 
 - Automate order confirmations, shipping updates, abandoned cart recovery, and customer replies.
 - Confirm COD orders with a clear confirm/cancel flow to reduce cancellations and returns.
-- Support Urdu, Roman Urdu, and English, including voice notes.
+- Work in the customer's language: ready-made messages the merchant can rewrite in any language, and voice notes.
 - Offer voice replies using ElevenLabs.
-- Connect to local couriers and local payment methods.
+- Work with the merchant's couriers and local payment methods, wherever they sell.
 
 ## 2. Target Users
 
-- Small and medium Shopify sellers in Pakistan, mostly COD.
-- Merchants whose customers send many voice notes and Roman Urdu messages.
+- Small and medium Shopify sellers worldwide, especially COD stores.
+- Merchants whose customers send many voice notes and reply in their own language.
 - Later: agencies managing several stores.
 
 ## 3. Gateway Options
@@ -36,10 +36,10 @@ The connection type decides ban risk, cost, and how much the product can depend 
 Verify these against current competitor listings before relying on them. wawp.net already offers OTP checkout verification for COD orders, so filtering fake orders at checkout is not a gap. Focus on:
 
 - **Post-order COD confirmation:** Confirm, Cancel, and Reschedule buttons, timed reminders, and automatic handling of unconfirmed orders.
-- **Local courier integration:** TCS, Leopards, M&P, BlueEx, Trax, Call Courier, PostEx.
+- **Courier integration:** any courier whose Shopify app or a tracking app updates delivery status (1,000+ worldwide), plus direct connections where a courier's app doesn't.
 - **Two-way voice:** transcription of incoming voice notes, intent detection, and text or voice replies.
-- **Urdu, Roman Urdu, and English:** language detection, bilingual templates, and an Urdu dashboard.
-- **Local payments:** PKR pricing, payment links, and bank transfer with proof checking.
+- **Any language:** language detection, templates in the store's language, and a translated dashboard.
+- **Local payments:** local-currency pricing, payment links, and bank transfer with proof checking.
 - **Transparent costs:** per-message costs, monthly usage, and spending caps.
 - **Recovery analytics:** revenue recovered from abandoned carts and COD confirmations.
 - **Shared team inbox:** assignment, canned replies, and bot-to-human handoff.
@@ -77,15 +77,15 @@ Use rules first and an LLM second. The LLM returns one intent from a fixed list,
 
 Options:
 
-- **Payment links in chat.** These work wherever the gateway works, which makes them the practical choice for Pakistan.
-- **Meta native in-chat payments (order\_details messages).** The sources checked list only India, Brazil, and Singapore. Pakistan is not listed, so treat this as unavailable (verify with Meta).
-- **Manual transfers with proof checking.** Bank transfer, including Raast, and mobile wallets.
+- **Payment links in chat.** These work wherever the gateway works, which makes them the practical choice in most markets.
+- **Meta native in-chat payments (order\_details messages).** The sources checked list only India, Brazil, and Singapore, so treat this as unavailable elsewhere (verify with Meta).
+- **Manual transfers with proof checking.** Bank transfer and mobile wallets.
 
-Setup for Pakistani merchants:
+Setup per market:
 
-- **Payment links from a local gateway with a hosted payment page.** Card details stay on the gateway's page, so your system never handles card data. Check which gateways (JazzCash, Easypaisa, and others) support this flow (verify).
+- **Payment links from a local gateway with a hosted payment page.** Card details stay on the gateway's page, so your system never handles card data. Check which gateways in each market support this flow (verify).
 - **Screenshot proof for transfers.** Extract the amount, date, and transaction ID with OCR, then match them against bank or gateway records. Screenshots can be edited, so an unmatched proof stays unverified until the merchant approves it.
-- **Shopify checkout, if available.** Create a draft order through the Admin API, send its invoice URL in chat, and confirm payment through the orders/paid webhook. This works only if the merchant can use Shopify's payment gateways in Pakistan (verify).
+- **Shopify checkout, if available.** Create a draft order through the Admin API, send its invoice URL in chat, and confirm payment through the orders/paid webhook. This works only where the merchant can use Shopify's payment gateways (verify per market).
 
 Flow: order created, then payment link sent, then gateway webhook confirms, then order marked paid, then confirmation sent. Add a timed reminder. A small prepaid discount can reduce COD returns.
 
@@ -104,9 +104,9 @@ Decisions:
 
 - **When to send voice:** mirror the customer (voice in, voice out) or let the merchant choose. Send the text first and the audio after, so the information arrives even if audio fails.
 - **Length and budget:** cap reply length and track usage per merchant.
-- **Voice testing:** compare Urdu script with Roman Urdu, since Roman Urdu can read oddly in TTS. Test with native speakers from your target cities.
+- **Voice testing:** a language written in Latin script instead of its own can read oddly in TTS. Test with native speakers from each target market.
 - **Voice cloning:** only with the merchant's written consent and rights to the voice. Use stock voices by default.
-- Urdu speech-to-text support was checked. Urdu text-to-speech quality has not been checked (verify).
+- Speech-to-text was checked for one language so far. Text-to-speech quality has not been checked (verify per language).
 
 ## 8. Audio Transcription and Accents
 
@@ -116,27 +116,26 @@ Decisions:
 2. Download the file immediately, since media URLs are short-lived.
 3. Convert it with ffmpeg to 16 kHz mono.
 4. Transcribe with a language hint.
-5. Normalize the transcript: Urdu script, Roman Urdu, and English mixed together, plus numbers and names.
+5. Normalize the transcript: the customer's language and English mixed together, in any script, plus numbers and names.
 6. Extract the intent and details with Haiku 5.5 (yes or no, order ID, date, address).
-7. If confidence is low, confirm with buttons, for example 'Aap order cancel karna chahte hain?' with Yes and No options.
+7. If confidence is low, confirm with buttons, for example 'Do you want to cancel your order?' with Yes and No options.
 8. Act through the conversation state machine.
 9. Delete the raw audio after transcription, or within a short retention window.
 
 ### Speech-to-text options
 
-- **ElevenLabs Scribe:** its language list includes Urdu, Punjabi, and Sindhi, and the Scribe v2 docs cite 90+ languages. ElevenLabs publishes an Urdu FLEURS benchmark: Scribe v1 at 14.4% word error rate, Gemini Flash 2 at 12.5%, Whisper Large v3 at 46.6%, and Deepgram Nova 2 at 100%. These are vendor-published numbers, and Gemini scored better in that table, so test on your own audio.
-- **Whisper, self-hosted:** no per-minute fees, and audio stays on your servers. It trails on Urdu in that comparison, so it may need fine-tuning.
+- **ElevenLabs Scribe:** the Scribe v2 docs cite 90+ languages. ElevenLabs publishes FLEURS benchmarks per language; in the one we checked, Scribe v1 had a 14.4% word error rate, Gemini Flash 2 12.5%, Whisper Large v3 46.6%, and Deepgram Nova 2 100%. These are vendor-published numbers, and Gemini scored better in that table, so test on your own audio.
+- **Whisper, self-hosted:** no per-minute fees, and audio stays on your servers. It trailed in that comparison, so it may need fine-tuning for some languages.
 - **Google or Gemini:** test as alternatives.
 
 ### Accents and common failures
 
-Urdu spoken in Pakistan varies by city and mother tongue, with Punjabi-, Sindhi-, Pashto-, and Saraiki-influenced speech all common. Customers also mix Urdu and English ('order', 'COD', 'cancel') and write in Roman Urdu.
+Speech varies by region and mother tongue within every market. Customers also mix their language with English ('order', 'COD', 'cancel') and often write their language in Latin script.
 
 - **Numbers, order IDs, phone numbers, addresses:** do not rely on voice. Ask for text, or read the digits back for confirmation.
-- **Short replies** ('haan', 'ha', 'ji', 'theek hai', 'nahi', 'nai'): build a phrase list with spelling variants, and map each one to an intent.
+- **Short replies** ('yes', 'ok', 'no', and each market's own words for them): build a phrase list with spelling variants, and map each one to an intent.
 - **Noise and weak network audio:** lower accuracy, so use confirmation prompts.
-- **Language misdetection:** auto-detect may label Urdu as Hindi or Punjabi. Pass a language hint based on the customer's history or the merchant's market.
-- Pashto and Balochi support is not confirmed (verify).
+- **Language misdetection:** auto-detect can confuse closely related languages. Pass a language hint based on the customer's history or the merchant's market.
 
 ### Making it work
 
@@ -179,7 +178,7 @@ Shopify webhooks to subscribe to: orders/create, orders/fulfilled, orders/paid, 
 - Respect quiet hours by local time.
 - Use transactional templates where possible. Marketing templates cost more and face more review.
 - Messages outside the 24-hour window need approved templates.
-- Check Pakistan's data protection rules and the rules of your target markets.
+- Check the data protection rules of every market we sell in (for example the EU's GDPR).
 - Disclose voice-note transcription, and delete raw audio on a schedule.
 - Keep card data on hosted gateway pages.
 
@@ -196,7 +195,7 @@ Shopify webhooks to subscribe to: orders/create, orders/fulfilled, orders/paid, 
 Starter is the MVP. Build these steps in order, then move on to Premium and Advance.
 
 1. Foundation: connect the official Cloud API with a test number and one approved utility template.
-2. Shopify link: connect a dev store, receive the orders/create webhook, and send order confirmations in Urdu, Roman Urdu, and English.
+2. Shopify link: connect a dev store, receive the orders/create webhook, and send order confirmations in the store's language.
 3. COD flow: confirm and cancel buttons, reminders, and automatic handling of unconfirmed orders.
 4. Courier tracking: 2 to 3 couriers, with shipping updates.
 5. Cart recovery: a basic version with a monthly cap, and product images in cart messages.
@@ -215,7 +214,7 @@ Premium follows the MVP, then Advance, using the tier lists in section 16.
 - Subscription or per-usage pricing?
 - wawp.net: how QR sessions avoid Meta fees, how bans are handled, uptime, and Shopify plans.
 - Expected merchant count and average monthly order volume.
-- Which Pakistani payment gateways will merchants use?
+- Which payment gateways will merchants use in each market?
 
 ## 15. Reference Links
 
@@ -236,7 +235,7 @@ This section is the current plan decision. Where it conflicts with earlier secti
 
 - 1 WhatsApp number and 1 Shopify store
 - COD confirm and cancel buttons, reminders, and automatic handling of unconfirmed orders
-- Order confirmation and shipping updates in Urdu, Roman Urdu, and English
+- Order confirmation and shipping updates in the store's language
 - Product images in cart and order messages
 - One broadcast campaign per month, with a button offer and a monthly recipient cap, sent only to opted-in customers using an approved marketing template
 - Courier tracking for 2 to 3 couriers
@@ -253,7 +252,7 @@ This section is the current plan decision. Where it conflicts with earlier secti
 - All supported couriers
 - Full abandoned cart sequences
 - Voice-in: transcription and intent extraction, with a confirmation step when confidence is low
-- Payment links and bank or Raast proof matching
+- Payment links and bank transfer proof matching
 - Shared inbox (Chatwoot) for up to 3 agents
 - Recovery analytics showing revenue recovered
 
@@ -271,7 +270,7 @@ Everything not included in Starter or Premium:
 - Per-flow analytics: sent, delivered, read, clicked, and revenue
 - Catalog messages and reordering through chat
 - Developer API access, webhooks, and labels for custom integrations
-- Urdu dashboard
+- Dashboard in the merchant's language
 
 ### Moved from Premium to Advance
 

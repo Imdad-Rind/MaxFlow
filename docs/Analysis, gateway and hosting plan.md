@@ -12,7 +12,7 @@
 - **COD confirmation:**
   - The customer gets "reply 1 to confirm, 2 to cancel", with the product image.
   - Reminder after 6 hours. The order closes after 24 hours.
-  - Replies are understood in English, Roman Urdu and Urdu.
+  - Replies of 1 or 2 work in any language, and common yes and no words are understood.
   - Orders get the tags `MaxFlow confirmed`, `MaxFlow cancelled`, `MaxFlow no reply` and `MaxFlow needs review`.
   - Cancelling in Shopify is optional.
 - **Order updates:**
@@ -23,7 +23,7 @@
 - **Broadcasts:** one a month, to up to 250 customers who agreed to marketing.
 - **Safety:**
   - STOP and START.
-  - Quiet hours, 22:00 to 09:00 Pakistan time.
+  - Quiet hours, 22:00 to 09:00 (UTC+5) by default.
   - Read receipts.
   - Messages wait while WhatsApp is disconnected and go out once you reconnect.
 
@@ -170,7 +170,7 @@ Why:
 
 Customers never connect to the server. Their messages go through Meta, which has data centers near Malaysia. Shopify events and AI calls run in the background, so latency mostly affects how fast the merchant dashboard loads.
 
-**One more risk:** every session on the server shares one data-center IP address in Malaysia. If bans show up, Evolution can route each store through its own proxy, for example a Pakistani one.
+**One more risk:** every session on the server shares one data-center IP address in Malaysia. If bans show up, Evolution can route each store through its own proxy, for example one in the store's own country.
 
 ## 6. Installing on wearfits.store (custom app, no billing)
 
@@ -218,7 +218,7 @@ Not built yet. Starter answers voice notes with "please type 1 or 2". The gatewa
 Voice note → WhatsApp → Evolution (webhook with audio) → MaxFlow:
  1. skip duplicates, find the open COD order
  2. ffmpeg → 16 kHz mono
- 3. speech to text: ElevenLabs Scribe (Urdu, Roman Urdu, English)
+ 3. speech to text: ElevenLabs Scribe (90+ languages)
  4. rules first (the existing phrase list)
  5. Claude Haiku 5.5 only if unclear → ONE intent + confidence
  6. code checks the order's state allows it → tag or cancel in Shopify
@@ -228,8 +228,8 @@ Voice note → WhatsApp → Evolution (webhook with audio) → MaxFlow:
 ```
 
 - **Rule from the spec: "The LLM never changes an order directly."** The AI only says what the customer meant. MaxFlow's code decides and acts. After two misunderstandings, a person takes over.
-- **Keep Evolution's built-in bots off** (OpenAI, Typebot, Dify). They would reply outside MaxFlow's order logic. Their transcription uses Whisper, which scored poorly on Urdu (46.6% word error rate, against 14.4% for Scribe).
-- **Where it runs:** the KVM 2 runs Evolution, MaxFlow and ffmpeg. Speech and AI run through the ElevenLabs and Claude APIs. Don't run Whisper on the KVM 2: it has no graphics card and is weak on Urdu.
+- **Keep Evolution's built-in bots off** (OpenAI, Typebot, Dify). They would reply outside MaxFlow's order logic. Their transcription uses Whisper, which scored poorly in a vendor benchmark (46.6% word error rate, against 14.4% for Scribe).
+- **Where it runs:** the KVM 2 runs Evolution, MaxFlow and ffmpeg. Speech and AI run through the ElevenLabs and Claude APIs. Don't run Whisper on the KVM 2: it has no graphics card and trails Scribe on accuracy.
 - **Grants:** the ElevenLabs and Claude startup grants cover the per-use voice and AI costs for now.
   - Check when each grant's credits expire.
   - Price Premium and Advance as if paying full rates.

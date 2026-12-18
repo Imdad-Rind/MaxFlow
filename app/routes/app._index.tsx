@@ -39,7 +39,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     { label: "Get your first order message out", done: firstOrder > 0, href: "/app/notifications", link: "Check your messages" },
     { label: "Turn on live delivery updates", done: liveCourier > 0 || s.courierKeys !== "", href: "/app/couriers", link: "Open Couriers", hint: parcels ? "" : "after your first parcel" },
   ];
-  const saved = { confirmed, caught, rupees: caught * s.returnFee };
+  const saved = { confirmed, caught, amount: caught * s.returnFee };
   return { support: supportLink(shop), whatsappPhone: s.whatsappPhone, whatsapp, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent };
 };
 
@@ -158,7 +158,7 @@ export default function Index() {
           {[
             ["COD orders confirmed", String(saved.confirmed)],
             ["Fake or unanswered orders caught", String(saved.caught)],
-            ["Return costs saved", `about Rs ${saved.rupees.toLocaleString("en-PK")}`],
+            ["Return costs saved", `about ${saved.amount.toLocaleString("en-US")}`],
           ].map(([label, value]) => (
             <s-box key={label} padding="base" background="subdued" borderRadius="base">
               <s-text color="subdued">{label}</s-text>

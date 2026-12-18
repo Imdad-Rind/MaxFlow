@@ -12,11 +12,11 @@ const CONTACT_EMAIL = "hello@maxfloww.cloud";
 const EARLY_ACCESS = `mailto:${CONTACT_EMAIL}?subject=MaxFlow early access`;
 
 export const meta: MetaFunction = () => [
-  { title: "MaxFlow: WhatsApp COD confirmation for Shopify stores in Pakistan" },
+  { title: "MaxFlow: WhatsApp COD confirmation and order updates for Shopify stores" },
   {
     name: "description",
     content:
-      "MaxFlow confirms Cash on Delivery orders on WhatsApp, sends order and shipping updates, and recovers abandoned carts, in Urdu, Roman Urdu and English. Built for Shopify.",
+      "MaxFlow confirms Cash on Delivery orders on WhatsApp, sends order and shipping updates with 1,000+ couriers worldwide, and recovers abandoned carts, in your customers' language. Built for Shopify.",
   },
 ];
 
@@ -180,7 +180,7 @@ const FEATURES = [
   {
     icon: "languages",
     title: "Your customers' language",
-    text: "Messages in Urdu, Roman Urdu or English. Replies like haan, ji, theek hai, nahi, 1 or 2 are understood.",
+    text: "Every message is ready to go, and you can rewrite any of them in your own words, in any language. Customers just reply 1 to confirm or 2 to cancel.",
   },
   {
     icon: "shield",
@@ -225,8 +225,8 @@ const PLANS = [
     items: [
       "COD confirmation with reminders",
       "Order, shipping and delivery updates",
-      "Live courier tracking for PostEx, TCS, Leopards and more",
-      "Messages in Urdu, Roman Urdu and English, each editable",
+      "Delivery updates from 1,000+ couriers worldwide",
+      "Ready-made messages, each editable in any language",
       "100 abandoned cart reminders a month",
       "One broadcast a month, up to 250 customers",
       "Disconnect alerts and WhatsApp support",
@@ -241,9 +241,9 @@ const PLANS = [
     items: [
       "Everything in Starter",
       "Official WhatsApp Business API: no ban risk, Confirm and Cancel buttons",
-      "Voice notes understood in Urdu, Roman Urdu and English",
+      "Voice notes understood in many languages",
       "COD risk scoring: only risky orders are asked to confirm",
-      "Payment links and bank or Raast payment proof matching",
+      "Payment links and bank transfer proof matching",
       "Full abandoned cart sequences and recovery analytics",
       "Shared team inbox for up to 3 agents",
       "Up to 3 WhatsApp numbers and 2 stores",
@@ -258,7 +258,7 @@ const PLANS = [
     items: [
       "Everything in Premium",
       "AI agent that answers customers 24/7 from your store's data",
-      "Voice replies in natural Urdu",
+      "Natural voice replies in your customers' language",
       "Unlimited broadcasts with discount codes, audience segments and smart campaigns",
       "Full team inbox with roles, assignment and saved replies",
       "Unlimited WhatsApp numbers and stores, with agency management",
@@ -338,7 +338,7 @@ export default function Landing() {
         {/* Hero: the product, shown as the customer sees it */}
         <section className={styles.hero}>
           <div className={styles.heroText}>
-            <p className={styles.eyebrow}>For Shopify stores in Pakistan</p>
+            <p className={styles.eyebrow}>For Shopify stores that sell cash on delivery</p>
             <h1>
               Confirm every{" "}
               <span className={styles.underlined}>
@@ -364,7 +364,7 @@ export default function Landing() {
                 <Icon name="check" /> Your own WhatsApp number
               </li>
               <li>
-                <Icon name="check" /> Urdu, Roman Urdu and English
+                <Icon name="check" /> Messages in any language, in your own words
               </li>
               <li>
                 <Icon name="check" /> $8.99 a month after a 10-day free trial, no per-message fees
@@ -399,12 +399,12 @@ export default function Landing() {
                   <WaIcon name="lock" /> Messages are end-to-end encrypted.
                 </span>
                 <p className={styles.bubbleIn}>
-                  Assalam o Alaikum Ayesha! Aap ka order #1042 (PKR 3,450) mil gaya hai.
+                  Hi Ayesha, thank you for your order #1042 ($45.00) from Wearfits.
                   <br />
                   <br />
-                  <b>1</b> likhein = Confirm
+                  Reply <b>1</b> to CONFIRM
                   <br />
-                  <b>2</b> likhein = Cancel
+                  Reply <b>2</b> to CANCEL
                   <span className={styles.meta}>2:14 pm</span>
                 </p>
                 <p className={styles.bubbleOut}>
@@ -414,7 +414,7 @@ export default function Landing() {
                   </span>
                 </p>
                 <p className={styles.bubbleIn}>
-                  Shukriya! Aap ka order #1042 confirm ho gaya hai. 🙏
+                  Thank you! Your order #1042 is confirmed. We’ll send tracking details once it ships. 🙏
                   <span className={styles.meta}>2:15 pm</span>
                 </p>
               </div>
@@ -442,11 +442,13 @@ export default function Landing() {
           <div className={styles.couriersHead}>
             <h2 className={styles.h2}>Works with the couriers you already use</h2>
             <p className={styles.lead}>
-              Keep your courier and its Shopify app. MaxFlow reads each parcel’s delivery status from Shopify and tells your customer on WhatsApp at every step. If your courier app doesn’t update the status, MaxFlow checks these couriers for you.
+              Keep your courier and its Shopify app. MaxFlow reads each parcel’s delivery status from Shopify and tells your customer on WhatsApp at every step. If a courier’s app doesn’t update the status, MaxFlow can check some couriers directly.
             </p>
           </div>
           <CourierMarquee />
-          <p className={styles.couriersMore}>Any other courier works when its Shopify app updates delivery status on the order.</p>
+          <p className={styles.couriersMore}>
+            1,000+ couriers worldwide: any courier works when its Shopify app, or a tracking app, updates delivery status on the order.
+          </p>
         </section>
 
         {/* How it works: a plain numbered list */}
@@ -470,8 +472,8 @@ export default function Landing() {
           <div className={styles.featuresIntro}>
             <h2 className={styles.h2}>Everything a COD store needs. Nothing it doesn’t.</h2>
             <p className={styles.muted}>
-              Built around how orders actually work in Pakistan: cash on delivery, couriers, and customers who’d rather
-              reply on WhatsApp than pick up a call from an unknown number.
+              Built around how cash on delivery actually works: couriers, parcels that come back, and customers who’d
+              rather reply on WhatsApp than pick up a call from an unknown number.
             </p>
           </div>
           <ul className={styles.features}>
@@ -538,9 +540,9 @@ export default function Landing() {
             <div className={styles.orders}>
               {[
                 ["#1042", "Ayesha", "Confirmed", styles.ok],
-                ["#1041", "Bilal", "Awaiting", styles.wait],
-                ["#1040", "Sana", "Confirmed", styles.ok],
-                ["#1039", "Usman", "Cancelled", styles.no],
+                ["#1041", "Daniel", "Awaiting", styles.wait],
+                ["#1040", "Sofia", "Confirmed", styles.ok],
+                ["#1039", "Omar", "Cancelled", styles.no],
               ].map(([order, name, state, cls]) => (
                 <div key={order} className={styles.orderLine}>
                   <span>{order}</span>
@@ -630,7 +632,7 @@ export default function Landing() {
       <footer className={styles.footer}>
         <div>
           <Brand />
-          <p>WhatsApp automation for Shopify stores in Pakistan.</p>
+          <p>WhatsApp automation for Shopify stores, wherever they sell.</p>
         </div>
         <nav aria-label="Footer">
           <a href="#couriers">Couriers</a>
