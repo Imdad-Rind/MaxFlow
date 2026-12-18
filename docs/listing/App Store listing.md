@@ -50,6 +50,7 @@ COD confirmation, WhatsApp, order tracking, Pakistan, fake orders, courier, Urdu
 ## Links and contact
 
 - Privacy policy: https://maxfloww.cloud/privacy
+- Terms and conditions: https://maxfloww.cloud/terms
 - Website: https://maxfloww.cloud
 - Support email: hello@maxfloww.cloud
 - Support WhatsApp: the number in `SUPPORT_WHATSAPP` on the server, as a wa.me link

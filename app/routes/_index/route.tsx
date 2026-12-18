@@ -213,17 +213,58 @@ const DASHBOARD = [
   { title: "Your rules", text: "Pick the language, reminder times, quiet hours and whether to auto-cancel." },
 ];
 
-const STARTER = [
-  "COD confirmation with reminders",
-  "Order, shipping and delivery updates",
-  "100 abandoned cart reminders a month",
-  "One broadcast a month, up to 250 customers",
-  "Urdu, Roman Urdu and English",
-];
-
-const LATER = [
-  { name: "Premium", note: "For growing stores", items: "Voice note understanding, a shared team inbox, more numbers and stores." },
-  { name: "Advance", note: "For agencies and brands", items: "Unlimited broadcasts, audience segments and per-flow analytics." },
+// The three plans. Starter is live; Premium and Advance are planned (spec section 16) and shown as coming soon, so
+// merchants know what's next. Keep in step with /terms and the billing setup in app/shopify.server.ts.
+const PLANS = [
+  {
+    name: "Starter",
+    note: "Available now",
+    price: "$8.99",
+    sub: "after a 10-day free trial",
+    official: false,
+    items: [
+      "COD confirmation with reminders",
+      "Order, shipping and delivery updates",
+      "Live courier tracking for PostEx, TCS, Leopards and more",
+      "Messages in Urdu, Roman Urdu and English, each editable",
+      "100 abandoned cart reminders a month",
+      "One broadcast a month, up to 250 customers",
+      "Disconnect alerts and WhatsApp support",
+    ],
+  },
+  {
+    name: "Premium",
+    note: "Coming soon",
+    price: "",
+    sub: "For growing stores",
+    official: true,
+    items: [
+      "Everything in Starter",
+      "Official WhatsApp Business API: no ban risk, Confirm and Cancel buttons",
+      "Voice notes understood in Urdu, Roman Urdu and English",
+      "COD risk scoring: only risky orders are asked to confirm",
+      "Payment links and bank or Raast payment proof matching",
+      "Full abandoned cart sequences and recovery analytics",
+      "Shared team inbox for up to 3 agents",
+      "Up to 3 WhatsApp numbers and 2 stores",
+    ],
+  },
+  {
+    name: "Advance",
+    note: "Coming soon",
+    price: "",
+    sub: "For brands and agencies",
+    official: true,
+    items: [
+      "Everything in Premium",
+      "AI agent that answers customers 24/7 from your store's data",
+      "Voice replies in natural Urdu",
+      "Unlimited broadcasts with discount codes, audience segments and smart campaigns",
+      "Full team inbox with roles, assignment and saved replies",
+      "Unlimited WhatsApp numbers and stores, with agency management",
+      "Per-flow analytics, SMS fallback and a developer API",
+    ],
+  },
 ];
 
 const FAQ = [
@@ -511,42 +552,44 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* Pricing: one plan now, the rest later */}
+        {/* Pricing: Starter now, Premium and Advance coming soon */}
         <section id="pricing" className={styles.section}>
-          <h2 className={styles.h2}>One plan, one price</h2>
+          <h2 className={styles.h2}>Plans that grow with your store</h2>
           <div className={styles.pricing}>
-            <article className={styles.plan}>
-              <h3>Starter</h3>
-              <p className={styles.price}>
-                $8.99 <small>a month</small>
-              </p>
-              <p className={styles.muted}>10-day free trial. Billed through Shopify. Cancel anytime.</p>
-              <ul>
-                {STARTER.map((it) => (
-                  <li key={it}>
-                    <Icon name="check" className={styles.tick} /> {it}
-                  </li>
-                ))}
-              </ul>
-              <a className={styles.btnLg} href={EARLY_ACCESS}>
-                Get early access
-              </a>
-            </article>
-            <div className={styles.later}>
-              <p className={styles.handwritten}>Coming later…</p>
-              {LATER.map((p) => (
-                <div key={p.name}>
-                  <h3>
-                    {p.name} <small>{p.note}</small>
-                  </h3>
-                  <p>Everything above, plus {p.items.charAt(0).toLowerCase() + p.items.slice(1)}</p>
-                </div>
-              ))}
-              <a className={styles.arrowLink} href={EARLY_ACCESS}>
-                Join the waitlist <span aria-hidden="true">→</span>
-              </a>
-            </div>
+            {PLANS.map((p) => (
+              <article key={p.name} className={`${styles.plan} ${p.price ? "" : styles.planSoon}`}>
+                <p className={p.price ? styles.planNow : styles.soon}>{p.note}</p>
+                <h3>{p.name}</h3>
+                {p.price ? (
+                  <p className={styles.price}>
+                    {p.price} <small>a month</small>
+                  </p>
+                ) : (
+                  <p className={styles.priceSoon}>Price at launch</p>
+                )}
+                <p className={styles.muted}>{p.sub}</p>
+                {p.official && (
+                  <p className={styles.official}>
+                    <Icon name="shield" /> Official WhatsApp Business API
+                  </p>
+                )}
+                <ul>
+                  {p.items.map((it) => (
+                    <li key={it}>
+                      <Icon name="check" className={styles.tick} /> {it}
+                    </li>
+                  ))}
+                </ul>
+                <a className={p.price ? styles.btnLg : styles.btnGhost} href={EARLY_ACCESS}>
+                  {p.price ? "Get early access" : "Join the waitlist"}
+                </a>
+              </article>
+            ))}
           </div>
+          <p className={styles.muted}>
+            Billed through Shopify. Cancel anytime. On the official WhatsApp Business API, WhatsApp’s own message fees are
+            charged by Meta to your WhatsApp Business account.
+          </p>
         </section>
 
         {/* FAQ */}
@@ -596,6 +639,7 @@ export default function Landing() {
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
           <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
           <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </nav>
         <p className={styles.copy}>© {new Date().getFullYear()} MaxFlow</p>

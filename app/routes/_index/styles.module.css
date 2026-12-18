@@ -776,8 +776,8 @@
 /* Pricing */
 .pricing {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 4rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
   align-items: start;
   margin-top: 2.5rem;
 }
@@ -1180,4 +1180,55 @@
 }
 .legal a {
   color: var(--green-dark);
+}
+
+/* Plans coming soon: same card, dashed border, with the official API badge */
+.planSoon {
+  border-style: dashed;
+  border-color: var(--muted);
+}
+.planNow,
+.soon {
+  display: inline-block;
+  margin-bottom: 0.75rem !important;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.planNow {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
+.soon {
+  background: var(--marker);
+  color: var(--ink);
+}
+.priceSoon {
+  margin: 0.75rem 0 0.25rem !important;
+  color: var(--ink);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+.official {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.75rem !important;
+  color: var(--green-dark);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.official svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.btnGhost {
+  display: inline-block;
+  padding: 0.85rem 1.4rem;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
 }

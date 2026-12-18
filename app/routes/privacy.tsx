@@ -70,8 +70,8 @@ export default function Privacy() {
             parcel status.
           </li>
           <li>
-            <strong>Amazon Web Services</strong> hosts MaxFlow’s servers, and <strong>Resend</strong> sends the store owner’s
-            alert emails.
+            <strong>Our hosting and email providers</strong> run MaxFlow’s servers and send the store owner’s alert emails.
+            They process data only to provide those services to us.
           </li>
         </ul>
 
