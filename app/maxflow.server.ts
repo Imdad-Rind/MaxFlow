@@ -601,10 +601,16 @@ async function productImage(shop: string, id?: string | null): Promise<string | 
   }
 }
 
+// Cart reminders that count toward the monthly limit: queued or sent this month. A failed send doesn't use one up.
+export const cartsUsed = (shop: string, since: Date) =>
+  db.message.count({ where: { shop, key: { startsWith: "cart:" }, status: { not: "failed" }, createdAt: { gte: since } } });
+
 async function recoverCart(s: Shop, c: Cart) {
   if (isMuted(s.muted, "cart")) return db.cart.update({ where: { token: c.token }, data: { state: "SKIPPED" } });
-  const used = await db.message.count({ where: { shop: s.shop, key: { startsWith: "cart:" }, createdAt: { gte: monthStart(new Date(), s.timezone) } } });
-  const consent = used < STARTER.cartsPerMonth ? await customerConsent(s.shop, c.customerId) : "out";
+  // Over the limit: LIMIT (not SKIPPED), so Home can tell the merchant how many carts went without a reminder.
+  if ((await cartsUsed(s.shop, monthStart(new Date(), s.timezone))) >= STARTER.cartsPerMonth)
+    return db.cart.update({ where: { token: c.token }, data: { state: "LIMIT" } });
+  const consent = await customerConsent(s.shop, c.customerId);
   const allowed = consent === "in" || (consent === "none" && c.smsConsent); // ticked "text me" at checkout, never said STOP
   if (!allowed) return db.cart.update({ where: { token: c.token }, data: { state: "SKIPPED" } });
   const body = fill(s.language, "cart", { customer: c.customer, store: s.storeName, total: c.total, url: c.url }, s.texts);

@@ -6,7 +6,7 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import db from "../db.server";
 import { monthStart, phoneExample, STARTER, waPhone } from "../cod";
-import { broadcast, connectWhatsapp, disconnectWhatsapp, requirePlan, send, shopRow, supportLink, syncWebhook, whatsappStatus } from "../maxflow.server";
+import { broadcast, cartsUsed, connectWhatsapp, disconnectWhatsapp, requirePlan, send, shopRow, supportLink, syncWebhook, whatsappStatus } from "../maxflow.server";
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
   const s = await shopRow(await authenticate.admin(request));
@@ -15,7 +15,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 
   const since = monthStart(new Date(), s.timezone);
   const month = { shop, updatedAt: { gte: since } };
-  const [whatsapp, orders, confirmed, caught, awaiting, tested, firstOrder, parcels, liveCourier, sent, delivered, cartsSent, recovered] = await Promise.all([
+  const [whatsapp, orders, confirmed, caught, awaiting, tested, firstOrder, parcels, liveCourier, sent, delivered, cartsSent, recovered, cartsMissed] = await Promise.all([
     whatsappStatus(s),
     db.codOrder.findMany({ where: { shop }, orderBy: { createdAt: "desc" }, take: 20 }),
     db.codOrder.count({ where: { ...month, state: "CONFIRMED" } }),
@@ -28,8 +28,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     db.shipment.count({ where: { shop, reported: true } }),
     db.message.count({ where: { shop, direction: "out", status: { in: ["sent", "delivered", "read"] }, createdAt: { gte: since } } }),
     db.message.count({ where: { shop, direction: "out", status: { in: ["delivered", "read"] }, createdAt: { gte: since } } }),
-    db.message.count({ where: { shop, key: { startsWith: "cart:" }, createdAt: { gte: since } } }),
+    cartsUsed(shop, since),
     db.cart.count({ where: { shop, state: "RECOVERED", updatedAt: { gte: since } } }),
+    db.cart.count({ where: { shop, state: "LIMIT", updatedAt: { gte: since } } }),
   ]);
 
   const broadcastSent = s.broadcastAt && s.broadcastAt >= since ? { at: s.broadcastAt, count: s.broadcastCount } : null;
@@ -41,9 +42,13 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   ];
   const saved = { confirmed, caught, amount: money(caught * s.returnFee, s.currency) };
   const local = { timeZone: s.timezone, locale: `en-${s.country}`, example: phoneExample(s.country) };
+  // Cart reminder usage, shown from 80% of the monthly limit. resets = the 1st of next month, in the store's time zone.
+  const resets = monthStart(new Date(since.getTime() + 32 * 86_400_000), s.timezone);
+  const cartLimit = { used: cartsSent, limit: STARTER.cartsPerMonth, missed: cartsMissed, resets: resets.toISOString() };
+
   // Ask for an App Store review only after real value: enough COD orders confirmed this month, WhatsApp working.
   const askReview = confirmed >= 20 && whatsapp.status === "WORKING";
-  return { support: supportLink(shop), whatsappPhone: s.whatsappPhone, local, askReview, whatsapp, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent };
+  return { support: supportLink(shop), whatsappPhone: s.whatsappPhone, local, askReview, cartLimit, whatsapp, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -96,11 +101,13 @@ const STATE_TONE: Record<string, "info" | "success" | "critical" | "warning" | "
 // An amount in the store's currency: Rs 3,000, ₹3,000, ৳3,000.
 const money = (amount: number, currency: string) =>
   amount.toLocaleString("en-US", { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 });
+const day = (d: Date | string, l: { timeZone: string; locale: string }) =>
+  new Date(d).toLocaleDateString(l.locale, { timeZone: l.timeZone, day: "numeric", month: "long" });
 const when = (d: Date | string, l: { timeZone: string; locale: string }) =>
   new Date(d).toLocaleString(l.locale, { timeZone: l.timeZone, dateStyle: "medium", timeStyle: "short" });
 
 export default function Index() {
-  const { support, whatsappPhone, local, askReview, whatsapp: wa, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent } =
+  const { support, whatsappPhone, local, askReview, cartLimit, whatsapp: wa, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent } =
     useLoaderData<typeof loader>();
   const left = steps.filter((st) => !st.done).length;
   const test = useFetcher<typeof action>();
@@ -151,6 +158,22 @@ export default function Index() {
             Contact MaxFlow support
           </s-link>
         </s-banner>
+      )}
+
+      {cartLimit.used >= cartLimit.limit ? (
+        <s-banner tone="warning" heading={`Cart reminders paused until ${day(cartLimit.resets, local)}`}>
+          You’ve used all {cartLimit.limit} cart reminders included this month.
+          {cartLimit.missed > 0 &&
+            ` Since then, ${cartLimit.missed} abandoned ${cartLimit.missed === 1 ? "cart hasn’t" : "carts haven’t"} received a reminder.`}{" "}
+          Order messages aren’t affected: COD confirmations and shipping updates keep going.
+        </s-banner>
+      ) : (
+        cartLimit.used >= cartLimit.limit * 0.8 && (
+          <s-banner tone="info" heading={`${cartLimit.used} of ${cartLimit.limit} cart reminders used this month`}>
+            Reminders pause when all {cartLimit.limit} are used, and start again on {day(cartLimit.resets, local)}. Order
+            messages aren’t affected.
+          </s-banner>
+        )
       )}
 
       {left > 0 && (

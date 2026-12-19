@@ -113,7 +113,7 @@ model Cart {
   url        String
   total      String
   productId  String? // first product, for the image
-  state      String // WAITING | SENT | SKIPPED | ORDERED (bought before our message) | RECOVERED (bought after it)
+  state      String // WAITING | SENT | SKIPPED | LIMIT (monthly limit reached) | ORDERED (bought before our message) | RECOVERED (bought after it)
   sendAt     DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
