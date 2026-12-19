@@ -99,7 +99,7 @@ Message the merchant on WhatsApp, the channel they already read:
 
 ## 6. Shopify App Store
 
-- **Name with search terms**, for example "MaxFlow: COD Confirm & Tracking". Check Shopify's length limit.
+- **App name: "MaxFlow: Automate & Track"** (decided Dec 20, 2026; 25 of 30 characters). It has no search terms, so "COD" and "WhatsApp" go in the introduction, details and search terms.
 - **First lines of the listing:** the money outcome, then what WhatFlow doesn't have: 1,000+ couriers worldwide, messages in any language, disconnect alerts.
 - **Screenshots:** real WhatsApp chats in English (COD confirm, out for delivery), plus the Couriers and Notifications tabs.
 - **Reviews:** ask inside the app after the 10th confirmed order. Never pay or offer discounts for reviews (Shopify forbids it). Reply to every review.

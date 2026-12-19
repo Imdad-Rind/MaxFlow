@@ -33,9 +33,18 @@
   5. Couriers: a courier card with live tracking on.
   6. Logs: parcels with their stages.
 
+## Brand
+
+- **Brand:** MaxFlow
+- **Developer and store name** (Partner profile): MaxFlow
+- **Tagline:** Smarter Operations. Stronger Growth.
+- **Long-term positioning:** Business Operations Automation Platform. The brand and tagline cover where MaxFlow is going; the listing texts below describe only what the app does today (WhatsApp COD confirmation and order updates), because Shopify reviews the listing against the app.
+
 ## App name
 
-MaxFlow: COD Confirm & Tracking
+MaxFlow: Automate & Track
+
+(25 characters; Shopify allows 30.) The name doesn't say "COD" or "WhatsApp", so the introduction, details and search terms below must carry those words: they're what COD merchants search for.
 
 ## App introduction
 

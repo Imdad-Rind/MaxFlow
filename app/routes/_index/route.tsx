@@ -12,7 +12,7 @@ const CONTACT_EMAIL = "hello@maxfloww.cloud";
 const EARLY_ACCESS = `mailto:${CONTACT_EMAIL}?subject=MaxFlow early access`;
 
 export const meta: MetaFunction = () => [
-  { title: "MaxFlow: WhatsApp COD confirmation and order updates for Shopify stores" },
+  { title: "MaxFlow: Automate & Track · WhatsApp COD confirmation and order updates for Shopify" },
   {
     name: "description",
     content:
@@ -647,7 +647,7 @@ export default function Landing() {
       <footer className={styles.footer}>
         <div>
           <Brand />
-          <p>WhatsApp automation for Shopify stores, wherever they sell.</p>
+          <p>Smarter Operations. Stronger Growth.</p>
         </div>
         <nav aria-label="Footer">
           <a href="#couriers">Couriers</a>
