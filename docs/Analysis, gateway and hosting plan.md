@@ -99,7 +99,9 @@ Their APIs aren't compatible. Either one means rewriting MaxFlow's gateway calls
 
 **Not recommended:** writing our own gateway from scratch. It saves the fee but keeps the ban risk and makes us fix every WhatsApp protocol change ourselves.
 
-**Done (Dec 15): MaxFlow switched to Evolution API v2.3.8.**
+**Done (Dec 19): MaxFlow Gateway 2.39.0.** Our own build in `gateway/`: Evolution API 2.4.0-rc3 at a pinned commit plus `maxflow-2.39.0.patch`, which removes license-server activation, moves Baileys to 7.2.3 (security and message-resend fixes) and sets the version. It also stores messages for 7 days so WhatsApp's resend requests get the real message (`docker-compose.yml`). Upstream's 3 failing unit tests fail the same way without our patch.
+
+**Earlier (Dec 15): MaxFlow switched to Evolution API v2.3.8.**
 - **Version:** v2.3.8 (Nov 23, 2026) is the newest release and fixes messages stopping or arriving hours late. 2.4.0 exists only as release candidates (May 2026), marked "do not deploy to production", and requires license activation. Its one relevant fix covers sending to `@lid` IDs, and MaxFlow sends to phone numbers, so it doesn't apply.
 - **Gateway calls:** `evo()` in `app/maxflow.server.ts` replaces `wawp()`. It covers create, status, QR, logout, delete, send text, send image and webhook setup. Each store gets an instance named `maxflow-<random>`, with groups ignored and no history sync.
 - **Replies:** `inbound()` in `app/cod.ts` reads Evolution's `messages.upsert` and `messages.update` events. It has a unit test. Evolution replaces `@lid` senders with the phone number when it knows it, which fixes risk 1 in section 1.

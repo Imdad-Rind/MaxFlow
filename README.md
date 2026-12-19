@@ -17,7 +17,7 @@ Customer's WhatsApp ◄───────────────────
 ```
 
 - **This React Router app is the whole backend.** It handles Shopify sign-in and webhooks, the merchant dashboard, gateway calls and gateway webhooks.
-- **The WhatsApp gateway is our own [Evolution API](https://github.com/evolution-foundation/evolution-api) server**, pinned to v2.3.8 in `docker-compose.yml`, with PostgreSQL and Redis. MaxFlow creates one instance per store. Merchants never see it; they only scan a QR code.
+- **The WhatsApp gateway is our own [Evolution API](https://github.com/evolution-foundation/evolution-api) server**: MaxFlow Gateway 2.39.0, built from Evolution API 2.4.0-rc3 in `gateway/`, with PostgreSQL and Redis. MaxFlow creates one instance per store. Merchants never see it; they only scan a QR code.
 - **A scheduler inside the app runs every minute.** It sends COD confirmations, reminders and expiries, cart messages and queued messages, at most 10 a minute per number and never during the store's quiet hours. Run exactly **one** app instance.
 - **The main code:**
   - `app/maxflow.server.ts`: gateway calls, the COD state machine, the scheduler and gateway webhooks

@@ -4,11 +4,9 @@
 # Production (KVM 2) adds MaxFlow and Caddy to this file.
 services:
   evolution:
-    # The newest release, 2.3.8 (2026-11-23: fixes messages stopping or arriving hours late), with one unreleased
-    # fix added in gateway/Dockerfile. 2.4.0 is only a release candidate so far, and requires activation against
-    # Evolution's license server.
+    # MaxFlow Gateway 2.39.0: Evolution API 2.4.0-rc3 without license activation, on Baileys 7.2.3 (gateway/Dockerfile).
     build: ./gateway
-    image: maxflow/evolution-api:v2.3.8-pr2728
+    image: maxflow/gateway:2.39.0
     restart: unless-stopped
     depends_on: [postgres, redis]
     ports:
@@ -22,8 +20,9 @@ services:
       DATABASE_CONNECTION_URI: postgresql://evolution:evolution@postgres:5432/evolution?schema=evolution_api
       DATABASE_CONNECTION_CLIENT_NAME: maxflow
       # Keep sessions, and messages for 7 days (evolution-cleanup below). A customer's phone that can't decrypt a
-      # message asks for it again, and the gateway can only send it again if it stored it. Contacts, chats and
-      # history stay out of the gateway's database.
+      # message asks for it again, and the gateway can only send it again if it stored it. With saving on, delivery
+      # and read receipts reach MaxFlow only for stored messages, so a receipt after 7 days is dropped.
+      # Contacts, chats and history stay out of the gateway's database.
       DATABASE_SAVE_DATA_INSTANCE: "true"
       DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
       DATABASE_SAVE_MESSAGE_UPDATE: "false"
