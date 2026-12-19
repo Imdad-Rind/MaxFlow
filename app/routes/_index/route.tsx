@@ -37,6 +37,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   if (url.searchParams.get("shop")) {
     throw redirect(`/app?${url.searchParams.toString()}`);
   }
+  // Inside the Shopify admin, App Bridge adds a session token to the app's own requests. Going Back past the
+  // first app page lands on "/" without ?shop=, so send it to the dashboard, never the public website.
+  if (request.headers.get("authorization")?.startsWith("Bearer ")) throw redirect("/app");
 
   // No "enter your myshopify.com" login form: App Store rule 2.3.1. Merchants open MaxFlow from their Shopify admin.
   return null;
