@@ -41,7 +41,9 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
   ];
   const saved = { confirmed, caught, amount: money(caught * s.returnFee, s.currency) };
   const local = { timeZone: s.timezone, locale: `en-${s.country}`, example: phoneExample(s.country) };
-  return { support: supportLink(shop), whatsappPhone: s.whatsappPhone, local, whatsapp, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent };
+  // Ask for an App Store review only after real value: enough COD orders confirmed this month, WhatsApp working.
+  const askReview = confirmed >= 20 && whatsapp.status === "WORKING";
+  return { support: supportLink(shop), whatsappPhone: s.whatsappPhone, local, askReview, whatsapp, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent };
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
@@ -98,7 +100,7 @@ const when = (d: Date | string, l: { timeZone: string; locale: string }) =>
   new Date(d).toLocaleString(l.locale, { timeZone: l.timeZone, dateStyle: "medium", timeStyle: "short" });
 
 export default function Index() {
-  const { support, whatsappPhone, local, whatsapp: wa, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent } =
+  const { support, whatsappPhone, local, askReview, whatsapp: wa, orders, awaiting, saved, steps, sent, delivered, cartsSent, recovered, broadcastSent } =
     useLoaderData<typeof loader>();
   const left = steps.filter((st) => !st.done).length;
   const test = useFetcher<typeof action>();
@@ -113,6 +115,15 @@ export default function Index() {
       if (d && "error" in d && d.error) shopify.toast.show(d.error, { isError: true });
     }
   }, [test.data, link.data, cast.data, shopify]);
+
+  // Shopify's own review modal. Shopify decides whether it shows: at most once per 60 days and 3 times a year,
+  // never in a store's first 24 hours or after it reviewed. Not tied to a button, as Shopify advises, so a
+  // rate-limited request never looks like a broken button.
+  useEffect(() => {
+    if (!askReview) return;
+    const t = setTimeout(() => shopify.reviews.request().catch(() => {}), 3000);
+    return () => clearTimeout(t);
+  }, [askReview, shopify]);
 
   // While WhatsApp starts or waits for a scan, refresh: the QR code expires every 20–30 seconds.
   const waiting = wa.status === "STARTING" || wa.status === "SCAN_QR_CODE";
