@@ -39,13 +39,13 @@ const EDITABLE: MessageKey[] = ["ask", ...KEYS]; // "ask" is the COD confirmatio
 const LANG: Record<string, string> = { en: "English", roman: "Roman Urdu", ur: "Urdu" };
 
 // Sample values for the example under each message.
-const sample = (lang: string, store: string) => ({
+const sample = (lang: string, store: string, shop: string) => ({
   customer: "Ayesha",
   order: "#1042",
   total: "USD 24.50",
   store,
   city: "London",
-  url: "https://your-store.myshopify.com/cart/…",
+  url: `https://${shop}/cart/…`,
   tracking: "\n\nCourier: DHL\nTracking: 1234567890",
   pay: fill(lang, "payCash", { amount: "USD 24.50" }),
 });
@@ -60,7 +60,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
         text: own[`${k}:${s.language}`] || base,
         custom: !!own[`${k}:${s.language}`],
         fields: [...new Set([...base.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))],
-        example: fill(s.language, k, sample(s.language, s.storeName), s.texts),
+        example: fill(s.language, k, sample(s.language, s.storeName, s.shop), s.texts),
       }];
     }),
   );
