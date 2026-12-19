@@ -29,7 +29,11 @@ COPY --from=source /src/.env.example ./.env
 COPY --from=source /src/runWithProvider.js ./
 COPY --from=source /src/Docker ./Docker
 RUN chmod +x ./Docker/scripts/* && dos2unix ./Docker/scripts/* && ./Docker/scripts/generate_database.sh
-RUN NODE_OPTIONS="--max-old-space-size=2048" npm run build
+# Upstream's `npm run build` also emits ESM copies and source maps of every file, which runs out of memory on a
+# 4 GB machine. The gateway only runs the CommonJS dist/main.js.
+ENV NODE_OPTIONS=--max-old-space-size=2048
+RUN npx tsc --noEmit && npx tsup --format cjs --no-sourcemap
+ENV NODE_OPTIONS=
 
 FROM ${NODE_IMAGE}
 RUN apk add --no-cache tzdata ffmpeg bash openssl

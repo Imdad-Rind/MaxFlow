@@ -184,6 +184,22 @@ index 7d212d9..9325893 100644
      "class-validator": "^0.15.1",
      "compression": "^1.7.5",
      "cors": "^2.8.6",
+diff --git a/src/api/repository/repository.service.ts b/src/api/repository/repository.service.ts
+index f10dc06..5e4fcc9 100644
+--- a/src/api/repository/repository.service.ts
++++ b/src/api/repository/repository.service.ts
+@@ -28,7 +28,10 @@ function createPrismaAdapter(connectionString: string) {
+   }
+   // postgresql e psql_bouncer usam o adapter do Postgres
+   const schema = postgresSchemaFrom(connectionString);
+-  return new PrismaPg(connectionString, schema ? { schema } : undefined);
++  if (!schema) return new PrismaPg(connectionString);
++  // MaxFlow: the adapter's `schema` option qualifies model queries only. Raw queries (`SELECT * FROM "Message"`,
++  // used for receipts and resends) resolve tables through search_path, so set it on every connection too.
++  return new PrismaPg({ connectionString, options: `-c search_path="${schema}",public` }, { schema });
+ }
+ 
+ export class PrismaRepository extends PrismaClient {
 diff --git a/src/main.ts b/src/main.ts
 index f49f645..47d3994 100644
 --- a/src/main.ts
