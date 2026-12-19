@@ -4,9 +4,11 @@
 # Production (KVM 2) adds MaxFlow and Caddy to this file.
 services:
   evolution:
-    # Pinned to the newest release (2026-11-23: fixes messages stopping or arriving hours late).
-    # 2.4.0 is only a release candidate so far, and requires activation against Evolution's license server.
-    image: evoapicloud/evolution-api:v2.3.8
+    # The newest release, 2.3.8 (2026-11-23: fixes messages stopping or arriving hours late), with one unreleased
+    # fix added in gateway/Dockerfile. 2.4.0 is only a release candidate so far, and requires activation against
+    # Evolution's license server.
+    build: ./gateway
+    image: maxflow/evolution-api:v2.3.8-pr2728
     restart: unless-stopped
     depends_on: [postgres, redis]
     ports:
@@ -19,10 +21,11 @@ services:
       DATABASE_PROVIDER: postgresql
       DATABASE_CONNECTION_URI: postgresql://evolution:evolution@postgres:5432/evolution?schema=evolution_api
       DATABASE_CONNECTION_CLIENT_NAME: maxflow
-      # Keep sessions only. Merchants' chats, contacts and history stay out of the gateway's database,
-      # and read receipts reach MaxFlow even for messages the gateway didn't store.
+      # Keep sessions, and messages for 7 days (evolution-cleanup below). A customer's phone that can't decrypt a
+      # message asks for it again, and the gateway can only send it again if it stored it. Contacts, chats and
+      # history stay out of the gateway's database.
       DATABASE_SAVE_DATA_INSTANCE: "true"
-      DATABASE_SAVE_DATA_NEW_MESSAGE: "false"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
       DATABASE_SAVE_MESSAGE_UPDATE: "false"
       DATABASE_SAVE_DATA_CONTACTS: "false"
       DATABASE_SAVE_DATA_CHATS: "false"
@@ -40,6 +43,23 @@ services:
       LOG_LEVEL: ERROR,WARN,INFO
       LOG_BAILEYS: error
       LANGUAGE: en
+
+  # Deletes the gateway's stored messages after 7 days, once a day. They're kept only to answer resend requests.
+  evolution-cleanup:
+    image: postgres:15
+    restart: unless-stopped
+    depends_on: [postgres]
+    environment:
+      PGPASSWORD: evolution
+    command:
+      - sh
+      - -c
+      - |
+        sleep 60
+        while true; do
+          psql -h postgres -U evolution -d evolution -c "DELETE FROM evolution_api.\"Message\" WHERE \"messageTimestamp\" < extract(epoch FROM now() - interval '7 days')"
+          sleep 86400
+        done
 
   postgres:
     image: postgres:15

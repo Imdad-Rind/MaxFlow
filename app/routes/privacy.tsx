@@ -83,6 +83,10 @@ export default function Privacy() {
           </li>
           <li>When Shopify asks us to delete a customer’s data, we delete their messages, orders, parcels and carts.</li>
           <li>
+            A store’s WhatsApp link keeps a copy of the messages its number sends and receives for up to 7 days, so a
+            message can be sent again if a customer’s phone asks for it. These copies are then deleted automatically.
+          </li>
+          <li>
             Customers who want their data seen or deleted can ask the store they ordered from. Stores can contact us at{" "}
             <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.
           </li>
