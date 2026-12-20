@@ -105,7 +105,7 @@ In the Partner Dashboard (API access → Protected customer data), for the publi
 
 - **Data:** name, phone, address (city). Not email.
 - **Why:** to send each customer's own order confirmation, shipping and delivery updates on WhatsApp, to confirm Cash on Delivery orders, and to send cart reminders only to customers who agreed to marketing.
-- **Protections to confirm:** data used only for these features; encrypted in transit (HTTPS); access limited to the MaxFlow team; deleted on Shopify's customer and shop redaction requests; customers' marketing consent read from and saved to Shopify; privacy policy at https://maxfloww.cloud/privacy.
+- **Protections:** see `docs/Security and data protection policy.md`, which backs each answer in the Dev Dashboard's data protection form. Answer **No** to anything listed under its "Open items" until it's done.
 
 ## Testing instructions for Shopify's reviewer
 

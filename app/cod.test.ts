@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alertDue, cartLink, customTexts, fill, inbound, intent, isCod, isMuted, isQuiet, monthStart, offerConsent, sendsPerTick, STARTER, waPhone } from "./cod.ts";
+import { alertDue, cartLink, customTexts, fill, inbound, intent, isCod, isMuted, isQuiet, monthStart, offerConsent, oldBackups, sendsPerTick, STARTER, waPhone } from "./cod.ts";
 
 test("inbound reads Evolution API messages and read receipts", () => {
   const upsert = (key: object, message: object | null = { conversation: "haan" }) => ({ event: "messages.upsert", data: { key, message } });
@@ -82,6 +82,14 @@ test("monthStart is the 1st of the month in the store's time zone", () => {
   assert.equal(monthStart(new Date("2026-12-14T12:00:00Z"), "Asia/Kolkata").toISOString(), "2026-11-30T18:30:00.000Z");
   assert.equal(monthStart(new Date("2026-12-14T12:00:00Z"), "Asia/Dhaka").toISOString(), "2026-11-30T18:00:00.000Z");
   assert.equal(monthStart(new Date("2026-07-14T12:00:00Z"), "Europe/London").toISOString(), "2026-06-30T23:00:00.000Z"); // summer time
+});
+
+test("oldBackups picks only pre-deploy copies past the cutoff", () => {
+  const now = new Date("2026-12-20T00:00:00Z");
+  const day = 86_400_000;
+  const old = `backup-predeploy-${now.getTime() - 31 * day}.sqlite`;
+  const recent = `backup-predeploy-${now.getTime() - 2 * day}.sqlite`;
+  assert.deepEqual(oldBackups([old, recent, "maxflow.sqlite", "backup-predeploy-x.sqlite"], now, 30), [old]);
 });
 
 test("cartLink rebuilds the cart from variants", () => {

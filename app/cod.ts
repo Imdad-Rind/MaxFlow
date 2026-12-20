@@ -82,6 +82,14 @@ export function isCod(gateways: string[] = []) {
   return gateways.some((g) => /cash on delivery|\bcod\b/i.test(g));
 }
 
+// Pre-deploy database copies (backup-predeploy-<ms>.sqlite) older than `days`, by the time in their name.
+export function oldBackups(names: string[], now: Date, days: number) {
+  return names.filter((n) => {
+    const ms = Number(/^backup-predeploy-(\d+)\.sqlite$/.exec(n)?.[1]);
+    return ms > 0 && now.getTime() - ms > days * 86_400_000;
+  });
+}
+
 // Starter plan limits (docs section 16). Other plans raise these later.
 export const STARTER = { name: "Starter", cartsPerMonth: 100, broadcastRecipients: 250, cartDelayMinutes: 60 } as const;
 

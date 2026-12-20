@@ -1,9 +1,11 @@
 // MaxFlow server logic: WhatsApp gateway calls (Evolution API), COD state machine, outbox scheduler and gateway webhooks.
 import crypto from "node:crypto";
+import { readdir, rm } from "node:fs/promises";
+import path from "node:path";
 import type { Cart, CodOrder, Shipment, Shop } from "@prisma/client";
 import db from "./db.server";
 import { authenticate, unauthenticated } from "./shopify.server";
-import { alertDue, fill, inbound, intent, isMuted, isQuiet, monthStart, offerConsent, sendsPerTick, STARTER, waPhone, type MessageKey } from "./cod";
+import { alertDue, fill, inbound, intent, isMuted, isQuiet, monthStart, offerConsent, oldBackups, sendsPerTick, STARTER, waPhone, type MessageKey } from "./cod";
 import { canTrack, COURIERS, courierOf } from "./courier";
 import { classify, type Stage } from "./stage";
 
@@ -254,9 +256,32 @@ export async function tick() {
           .catch((e) => console.error("MaxFlow tick", s.shop, e)),
       ),
     );
+    if (Date.now() - purgedAt > DAY_MS) {
+      purgedAt = Date.now();
+      await purge().catch((e) => console.error("MaxFlow purge", e));
+    }
   } finally {
     running = false;
   }
+}
+
+// Retention, as promised in the privacy policy and docs/Security and data protection policy.md: the message log,
+// COD orders, parcels and carts are deleted after 90 days, pre-deploy database copies after 30. Runs once a day.
+let purgedAt = 0;
+const KEEP_DAYS = 90;
+const BACKUP_DAYS = 30;
+async function purge() {
+  const before = new Date(Date.now() - KEEP_DAYS * DAY_MS);
+  const counts = await db.$transaction([
+    db.message.deleteMany({ where: { createdAt: { lt: before } } }),
+    db.codOrder.deleteMany({ where: { updatedAt: { lt: before } } }),
+    db.shipment.deleteMany({ where: { updatedAt: { lt: before } } }),
+    db.cart.deleteMany({ where: { updatedAt: { lt: before } } }),
+  ]);
+  const dir = path.dirname((process.env.DATABASE_URL ?? "").replace(/^file:/, ""));
+  const backups = oldBackups(await readdir(dir).catch(() => []), new Date(), BACKUP_DAYS);
+  for (const f of backups) await rm(path.join(dir, f));
+  console.log("MaxFlow purge: deleted", counts.map((c) => c.count).join("/"), "messages/orders/parcels/carts,", backups.length, "backups");
 }
 
 // How a merchant reaches us: WhatsApp (SUPPORT_WHATSAPP, e.g. 923001234567) with a message naming their store, or

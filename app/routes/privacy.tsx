@@ -9,7 +9,7 @@ export const meta: MetaFunction = () => [
 ];
 export const links: LinksFunction = () => [{ rel: "icon", href: "/logo.svg", type: "image/svg+xml" }];
 
-const UPDATED = "December 18, 2026";
+const UPDATED = "December 20, 2026";
 const CONTACT = "hello@maxfloww.cloud";
 
 export default function Privacy() {
@@ -77,6 +77,10 @@ export default function Privacy() {
 
         <h3>How long we keep it, and deletion</h3>
         <ul>
+          <li>
+            Messages, COD orders, parcels and carts are kept for 90 days, so the store can see its recent history, and are
+            then deleted automatically.
+          </li>
           <li>
             When a store uninstalls MaxFlow, its WhatsApp link is removed at once. Shopify then asks us to delete the store’s
             data (48 hours after uninstall), and we delete all of it.
