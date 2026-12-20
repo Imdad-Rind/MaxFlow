@@ -75,7 +75,17 @@ Checked against Shopify's listing rules: no prices outside Pricing details (4.2.
 
 **Search terms:** COD confirmation · WhatsApp · order tracking · fake orders · delivery updates
 
-**Install requirements → Sales channel:** no requirement. MaxFlow doesn't add anything to the online store theme.
+**Install requirements → Sales channel:** "My app doesn't require the Shopify Online Store or Shopify POS" (MaxFlow adds nothing to the theme). Geographic requirements: none.
+
+**Integrations** (max 6, 30 characters each): WhatsApp · PostEx · TCS · Leopards · M&P · Trax. These are the couriers MaxFlow can connect to directly (`app/courier.ts`); only PostEx has been tested live so far, so test the others or drop them before submitting.
+
+**Support:** preferred channel email, hello@maxfloww.cloud. Support phone: the support WhatsApp number. No support portal.
+
+**Resources:** privacy policy https://maxfloww.cloud/privacy · developer website https://maxfloww.cloud · FAQ https://maxfloww.cloud/#faq. No changelog or tutorial yet.
+
+**Web search content**
+- Title tag (53 of 60): MaxFlow: COD Confirmation & Order Updates on WhatsApp
+- Meta description (144 of 160): Automate your Shopify order operations: confirm Cash on Delivery orders on WhatsApp, stop fake orders and keep customers updated until delivery.
 
 **Pricing plans**
 - **Plan name:** Starter
