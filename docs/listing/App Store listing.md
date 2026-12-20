@@ -55,21 +55,23 @@ Checked against Shopify's listing rules: no prices outside Pricing details (4.2.
 - **App category:** Orders and shipping. Pick the closest subcategory the form offers (order notifications or order tracking); add a messaging or marketing category as secondary if offered.
 - **Languages:** English (the app's screens are in English; customer messages in other languages are described in App details).
 
-**App card subtitle** (53 characters)
-> Confirm COD orders and send order updates on WhatsApp
+**App card subtitle** (55 characters)
+> Automate COD confirmation and order updates on WhatsApp
 
-**App introduction** (97 of 100 characters)
-> Stop fake COD orders before they ship and keep every customer updated on WhatsApp until delivery.
+**App introduction** (90 of 100 characters)
+> Automate your order operations: confirm COD orders and keep customers updated on WhatsApp.
 
-**App details** (484 of 500 characters)
-> MaxFlow sends WhatsApp messages from your store's own number. Cash on Delivery customers confirm or cancel with one reply, so fake orders are stopped before you pay for shipping. Each parcel is followed from booking to delivery with shipped, out for delivery and delivered updates, using the courier or tracking app you already use. Messages can be written in your customers' language, edited in your own words, or switched off. Cart reminders reach customers who agreed to marketing.
+**App details** (488 of 500 characters)
+> MaxFlow automates the work between an order and its delivery. It confirms Cash on Delivery orders on WhatsApp from your store's own number, so fake orders are stopped before you pay for shipping, and tags each order in Shopify so your team packs only confirmed ones. Every parcel is followed from booking to delivery, with updates sent to the customer through the courier or tracking app you already use. Messages can be written in any language, edited in your own words, or switched off.
 
 **Features** (each under 80 characters)
-1. COD confirmation on WhatsApp: customers reply 1 to confirm or 2 to cancel
-2. Shopify orders tagged confirmed, cancelled or no reply automatically
-3. Shipping updates from booking to delivery with your existing courier app
-4. Editable messages in any language, each one can be switched off
-5. Safe sending with message spacing, quiet hours and disconnect alerts
+1. Automated COD confirmation on WhatsApp: customers reply 1 or 2
+2. Orders tagged in Shopify so your team packs only confirmed ones
+3. Automatic shipping updates from booking to delivery, with your courier app
+4. Abandoned cart reminders for customers who agreed to marketing
+5. Operations at a glance: setup checklist, monthly results and message logs
+
+**How the long-term positioning shows:** the name ("Automate & Track"), the subtitle, introduction and first line of the details all frame MaxFlow as order-operations automation; the tagline "Smarter Operations. Stronger Growth." goes on the feature image. The texts name only what the app does today (Shopify reviews the listing against the app). As each new module ships, add it here and the listing grows into the platform.
 
 **Search terms:** COD confirmation · WhatsApp · order tracking · fake orders · delivery updates
 
@@ -86,7 +88,7 @@ Checked against Shopify's listing rules: no prices outside Pricing details (4.2.
   - Messages sent from your own WhatsApp number
 
 **Media**
-- **Feature media:** a 2–3 minute promotional video, or one 1600×900 image. No prices, numbers, reviews or Shopify logos in it.
+- **Feature media:** a 2–3 minute promotional video, or one 1600×900 image with the tagline "Smarter Operations. Stronger Growth." over the app's Home screen. No prices, numbers, reviews or Shopify logos in it.
 - **Screenshots:** 3–6, 1600×900, from the public app on the development store, browser bars cropped, with alt text. No customer data, prices or numbers in the images.
 
 ## Links and contact
