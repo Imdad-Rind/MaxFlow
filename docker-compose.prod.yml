@@ -1,7 +1,8 @@
-# Production on one server: MaxFlow and Caddy (automatic HTTPS) next to the gateway from docker-compose.yml.
+# Production on one server: two MaxFlow instances and Caddy (automatic HTTPS) next to the gateway from docker-compose.yml.
 #   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-# Needs in .env on the server: SHOPIFY_APP_URL (https://...), SHOPIFY_API_KEY, SHOPIFY_API_SECRET, EVOLUTION_API_KEY,
-# and SKIP_BILLING=true for a custom-distribution app. For disconnect alert emails: RESEND_API_KEY and ALERT_FROM. For the in-app support button: SUPPORT_WHATSAPP. Open ports 80 and 443 in the server's firewall; nothing else.
+# maxflow: the custom app wearfits uses (SHOPIFY_APP_URL, SHOPIFY_API_KEY, SHOPIFY_API_SECRET, SKIP_BILLING=true).
+# maxflow-public: the public App Store app (PUBLIC_APP_URL, PUBLIC_SHOPIFY_API_KEY, PUBLIC_SHOPIFY_API_SECRET), with
+# billing on and its own database. Both share the WhatsApp gateway. Also needed in .env: EVOLUTION_API_KEY. For disconnect alert emails: RESEND_API_KEY and ALERT_FROM. For the in-app support button: SUPPORT_WHATSAPP. Open ports 80 and 443 in the server's firewall; nothing else.
 services:
   maxflow:
     build:
@@ -25,17 +26,43 @@ services:
     volumes:
       - maxflow_data:/data # the SQLite database: back this volume up
 
+  # The public App Store app. Same code, its own Shopify keys, URL and database, billing on.
+  maxflow-public:
+    build:
+      context: .
+      args:
+        SHOPIFY_APP_URL: ${PUBLIC_APP_URL:?set PUBLIC_APP_URL in .env}
+    restart: unless-stopped
+    depends_on: [evolution]
+    environment:
+      SHOPIFY_APP_URL: ${PUBLIC_APP_URL}
+      SHOPIFY_API_KEY: ${PUBLIC_SHOPIFY_API_KEY:?set PUBLIC_SHOPIFY_API_KEY in .env}
+      SHOPIFY_API_SECRET: ${PUBLIC_SHOPIFY_API_SECRET:?set PUBLIC_SHOPIFY_API_SECRET in .env}
+      SCOPES: read_orders,write_orders,read_customers,write_customers,read_fulfillments,write_fulfillments,read_products
+      DATABASE_URL: file:/data/maxflow.sqlite
+      EVOLUTION_URL: http://evolution:8080
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      ALERT_FROM: ${ALERT_FROM:-}
+      SUPPORT_WHATSAPP: ${SUPPORT_WHATSAPP:-}
+    volumes:
+      - maxflow_public_data:/data # its own SQLite database: back this volume up too
+
   caddy:
     image: caddy:2
     restart: unless-stopped
-    depends_on: [maxflow]
+    depends_on: [maxflow, maxflow-public]
     ports:
       - "80:80"
       - "443:443"
-    command: caddy reverse-proxy --from ${SHOPIFY_APP_URL} --to maxflow:3000
+    environment:
+      SHOPIFY_APP_URL: ${SHOPIFY_APP_URL}
+      PUBLIC_APP_URL: ${PUBLIC_APP_URL}
     volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro # one site per instance
       - caddy_data:/data # HTTPS certificates
 
 volumes:
   maxflow_data:
+  maxflow_public_data:
   caddy_data:

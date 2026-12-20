@@ -1,10 +1,10 @@
 # The public App Store app "MaxFlow: Automate & Track", in the Shuhaz Technologies Partner organization. Hosted at
-# https://maxfloww.cloud. Push changes with: shopify app deploy --config maxflow-automate-track
+# https://app.maxfloww.cloud (the maxflow-public instance). Push changes with: shopify app deploy --config maxflow-automate-track
 # Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
 
 client_id = "392d39e0194ccd3a7761e5a40dffecbc"
 name = "MaxFlow: Automate & Track"
-application_url = "https://maxfloww.cloud"
+application_url = "https://app.maxfloww.cloud"
 embedded = true
 
 [webhooks]
@@ -54,9 +54,9 @@ use_legacy_install_flow = false
 
 [auth]
 redirect_urls = [
-  "https://maxfloww.cloud/auth/callback",
-  "https://maxfloww.cloud/auth/shopify/callback",
-  "https://maxfloww.cloud/api/auth/callback"
+  "https://app.maxfloww.cloud/auth/callback",
+  "https://app.maxfloww.cloud/auth/shopify/callback",
+  "https://app.maxfloww.cloud/api/auth/callback"
 ]
 
 [build]
