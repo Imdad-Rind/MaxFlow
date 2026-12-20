@@ -46,42 +46,48 @@ MaxFlow: Automate & Track
 
 (25 characters; Shopify allows 30.) The name doesn't say "COD" or "WhatsApp", so the introduction, details and search terms below must carry those words: they're what COD merchants search for.
 
-## App introduction
+## Listing form, ready to paste
 
-Stop fake COD orders and keep every customer updated until delivery, on WhatsApp, in their language.
+Checked against Shopify's listing rules: no prices outside Pricing details (4.2.3), no numbers or statistics (4.3.3), a subtitle without keyword stuffing (4.4.1), and only the languages the app's own screens use (4.3.2).
 
-## App details
+**Basic app information**
+- **App name:** MaxFlow: Automate & Track
+- **App category:** Orders and shipping. Pick the closest subcategory the form offers (order notifications or order tracking); add a messaging or marketing category as secondary if offered.
+- **Languages:** English (the app's screens are in English; customer messages in other languages are described in App details).
 
-MaxFlow sends WhatsApp messages from your store's own WhatsApp number. Cash on Delivery customers confirm or cancel with one reply, so fake orders never reach your courier. Every parcel is followed from booking to delivery. Works with 1,000+ couriers worldwide through the courier and tracking apps you already use. Every message can be switched off or rewritten in your own words. 10-day free trial, then $8.99 a month with unlimited order messages and no per-message fees.
+**App card subtitle** (53 characters)
+> Confirm COD orders and send order updates on WhatsApp
 
-## Features
+**App introduction** (97 of 100 characters)
+> Stop fake COD orders before they ship and keep every customer updated on WhatsApp until delivery.
 
-- Unlimited order messages: COD confirmations and shipping updates have no monthly cap and no per-message fees.
-- COD confirmation on WhatsApp: customers reply 1 to confirm or 2 to cancel; orders are tagged in Shopify.
-- Shipping updates from booking to delivery: shipped, picked up, out for delivery, missed delivery, delivered.
-- Works with 1,000+ couriers worldwide: any courier whose Shopify app or a tracking app updates delivery status.
-- Ready-made messages, each one editable in any language and switchable.
-- Abandoned cart reminders and a monthly broadcast to customers who agreed to marketing.
-- Safe sending: messages spaced out, quiet hours, and an email if WhatsApp disconnects.
-- See what MaxFlow saved you: confirmed orders, fake orders caught, return costs avoided.
+**App details** (484 of 500 characters)
+> MaxFlow sends WhatsApp messages from your store's own number. Cash on Delivery customers confirm or cancel with one reply, so fake orders are stopped before you pay for shipping. Each parcel is followed from booking to delivery with shipped, out for delivery and delivered updates, using the courier or tracking app you already use. Messages can be written in your customers' language, edited in your own words, or switched off. Cart reminders reach customers who agreed to marketing.
 
-Don't write "partnered with" or "official" about any courier; MaxFlow works with them, nothing more (App Store rule 1.1.4).
+**Features** (each under 80 characters)
+1. COD confirmation on WhatsApp: customers reply 1 to confirm or 2 to cancel
+2. Shopify orders tagged confirmed, cancelled or no reply automatically
+3. Shipping updates from booking to delivery with your existing courier app
+4. Editable messages in any language, each one can be switched off
+5. Safe sending with message spacing, quiet hours and disconnect alerts
 
-Say "unlimited" only about order messages (COD confirmations, reminders and shipping updates). Cart reminders and broadcasts have monthly limits. Don't compare MaxFlow with other apps in the listing; the website can make the general point that many apps cap or charge per message.
+**Search terms:** COD confirmation · WhatsApp · order tracking · fake orders · delivery updates
 
-## Category and tags
+**Install requirements → Sales channel:** no requirement. MaxFlow doesn't add anything to the online store theme.
 
-Pick the closest category in the form (order notifications / shipping and delivery tracking). Tags or search terms are below.
+**Pricing plans**
+- **Plan name:** Starter
+- **Price:** $8.99, recurring every 30 days
+- **Free trial:** 10 days
+- **What's included:**
+  - Unlimited order and shipping messages, no per-message fees
+  - 100 abandoned cart reminders a month
+  - 1 broadcast a month to up to 250 customers who agreed to marketing
+  - Messages sent from your own WhatsApp number
 
-## Pricing (listing: Starter only)
-
-- Plan: Starter, $8.99 every 30 days, 10-day free trial.
-- Includes: unlimited order and shipping messages, 100 cart reminders a month, 1 broadcast a month (up to 250 customers who agreed to marketing).
-- No per-message fees: messages go out from the store's own WhatsApp number.
-
-## Search terms
-
-COD confirmation, WhatsApp, order tracking, delivery updates, fake orders, courier
+**Media**
+- **Feature media:** a 2–3 minute promotional video, or one 1600×900 image. No prices, numbers, reviews or Shopify logos in it.
+- **Screenshots:** 3–6, 1600×900, from the public app on the development store, browser bars cropped, with alt text. No customer data, prices or numbers in the images.
 
 ## Links and contact
 
@@ -107,14 +113,18 @@ In the Partner Dashboard (API access → Protected customer data), for the publi
 - **Why:** to send each customer's own order confirmation, shipping and delivery updates on WhatsApp, to confirm Cash on Delivery orders, and to send cart reminders only to customers who agreed to marketing.
 - **Protections:** see `docs/Security and data protection policy.md`, which backs each answer in the Dev Dashboard's data protection form. Answer **No** to anything listed under its "Open items" until it's done.
 
-## Testing instructions for Shopify's reviewer
+## Contact and testing (App testing information)
 
-1. Install MaxFlow on the review store and approve the $8.99 test charge (development stores are never billed). The app opens on Home.
-2. **Connect WhatsApp:** on Home, enter any WhatsApp number you can scan with, press Connect WhatsApp, and scan the QR code from WhatsApp → Linked devices → Link a device. The setup checklist ticks off "Connect your WhatsApp number".
-3. **Test message:** on Home, send a test message to your own number.
-4. **COD confirmation:** place an order with Cash on Delivery and the same phone number. Within a minute WhatsApp asks to confirm; reply 1. The order gets the tag "MaxFlow confirmed" in Shopify.
-5. **Shipping update:** fulfil that order with a tracking number. The "shipped" message arrives, and the parcel appears in Logs.
-6. **Notifications:** switch a message off, open Edit message on another, change the text, and save.
-7. **Uninstall:** the WhatsApp link is removed at once; the store's data is deleted when Shopify sends the shop redaction request.
+- **Merchant review email** and **App submission email:** hello@maxfloww.cloud (or the email you read daily: Shopify sends review results and merchant reviews there).
+- **Test account:** none needed. MaxFlow has no separate login: it opens inside the Shopify admin. Paste:
+  > No separate account is needed: MaxFlow opens inside the Shopify admin after install. To test messages, link any WhatsApp number you can scan with (WhatsApp → Linked devices → Link a device). The screencast shows the full flow for reviewers without a WhatsApp number.
+- **Screencast URL:** an unlisted YouTube or Loom link to a 2–3 minute recording of steps 2–6 below, made on the development store with the public app (app.maxfloww.cloud).
 
-Demo video: record steps 2–5 (about 2 minutes) and add the link here, for reviewers who can't scan a QR code.
+**Testing instructions** (paste):
+> 1. Install MaxFlow and approve the Starter test charge (development stores are never billed). The app opens on Home.
+> 2. Connect WhatsApp: on Home, enter a WhatsApp number you can scan with, press Connect WhatsApp, and scan the QR code from WhatsApp → Linked devices → Link a device.
+> 3. Test message: on Home, send a test message to your own number.
+> 4. COD confirmation: place an order with Cash on Delivery and that phone number. Within about a minute WhatsApp asks the customer to confirm. Reply 1: the order gets the tag "MaxFlow confirmed" in Shopify.
+> 5. Shipping update: fulfil the order with a tracking number. The shipped message arrives, and the parcel appears under Logs.
+> 6. Notifications: switch a message off, open Edit message on another, change the text and save.
+> 7. Uninstall: the WhatsApp link is removed at once; the store's data is deleted when Shopify sends the shop redaction request.
