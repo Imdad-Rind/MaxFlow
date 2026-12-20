@@ -1,0 +1,63 @@
+# The public App Store app "MaxFlow: Automate & Track", in the MaxFlow Partner organization. Hosted at
+# https://maxfloww.cloud. Push changes with: shopify app deploy --config maxflow-automate-track
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "392d39e0194ccd3a7761e5a40dffecbc"
+name = "MaxFlow: Automate & Track"
+application_url = "https://maxfloww.cloud"
+embedded = true
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/uninstalled"
+  topics = [ "app/uninstalled" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app/scopes_update"
+  topics = [ "app/scopes_update" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/orders/create"
+  topics = [ "orders/create" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/fulfillments"
+  topics = [ "fulfillments/create", "fulfillments/update" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/checkouts"
+  topics = [ "checkouts/create", "checkouts/update" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/fulfillment_events/create"
+  topics = [ "fulfillment_events/create" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/app_subscriptions/update"
+  topics = [ "app_subscriptions/update" ]
+
+  [[webhooks.subscriptions]]
+  uri = "/webhooks/compliance"
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+
+[legal_compliance]
+buyer_privacy_policy_url = "https://maxfloww.cloud/privacy"
+buyer_terms_of_service_url = "https://maxfloww.cloud/terms"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "read_orders,write_orders,read_customers,write_customers,read_fulfillments,write_fulfillments,read_products"
+optional_scopes = [ ]
+use_legacy_install_flow = false
+
+[auth]
+redirect_urls = [
+  "https://maxfloww.cloud/auth/callback",
+  "https://maxfloww.cloud/auth/shopify/callback",
+  "https://maxfloww.cloud/api/auth/callback"
+]
+
+[build]
+automatically_update_urls_on_dev = false # production URLs never change on `app dev`
