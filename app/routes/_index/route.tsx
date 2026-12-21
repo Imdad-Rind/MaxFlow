@@ -11,12 +11,64 @@ import styles from "./styles.module.css";
 const CONTACT_EMAIL = "hello@maxfloww.cloud";
 const EARLY_ACCESS = `mailto:${CONTACT_EMAIL}?subject=MaxFlow early access`;
 
+// The public website's address. app.maxfloww.cloud serves this page too, so every copy points search engines here.
+const SITE = "https://maxfloww.cloud";
+const TITLE = "MaxFlow: WhatsApp COD Confirmation & Order Updates for Shopify";
+const DESCRIPTION =
+  "Confirm Cash on Delivery orders on WhatsApp from your own number, cut fake orders and send shipping updates automatically. Shopify app with a 10-day free trial.";
+
+// Search and AI answer engines: title, description, share preview, and structured data that repeats what the page
+// says (who makes MaxFlow, what it does, what Starter costs, the FAQ). Keep it in step with the visible text.
 export const meta: MetaFunction = () => [
-  { title: "MaxFlow: Automate & Track · WhatsApp COD confirmation and order updates for Shopify" },
+  { title: TITLE },
+  { name: "description", content: DESCRIPTION },
+  { tagName: "link", rel: "canonical", href: `${SITE}/` },
+  { property: "og:type", content: "website" },
+  { property: "og:site_name", content: "MaxFlow" },
+  { property: "og:url", content: `${SITE}/` },
+  { property: "og:title", content: TITLE },
+  { property: "og:description", content: DESCRIPTION },
+  { property: "og:image", content: `${SITE}/og-image.png` },
+  { property: "og:image:alt", content: "MaxFlow logo" },
+  { name: "twitter:card", content: "summary" },
   {
-    name: "description",
-    content:
-      "MaxFlow confirms Cash on Delivery orders on WhatsApp, sends order and shipping updates with 1,000+ couriers worldwide, and recovers abandoned carts, in your customers' language. Built for Shopify.",
+    "script:ld+json": {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": `${SITE}/#organization`,
+          name: "MaxFlow",
+          url: `${SITE}/`,
+          logo: `${SITE}/og-image.png`,
+          email: CONTACT_EMAIL,
+          slogan: "Smarter Operations. Stronger Growth.",
+        },
+        { "@type": "WebSite", "@id": `${SITE}/#website`, name: "MaxFlow", url: `${SITE}/`, publisher: { "@id": `${SITE}/#organization` } },
+        {
+          "@type": "SoftwareApplication",
+          name: "MaxFlow: Automate & Track",
+          applicationCategory: "BusinessApplication",
+          operatingSystem: "Web (Shopify admin)",
+          url: `${SITE}/`,
+          description:
+            "A Shopify app that confirms Cash on Delivery orders on WhatsApp from the store's own number, tags them in Shopify, sends order and shipping updates, and recovers abandoned carts.",
+          publisher: { "@id": `${SITE}/#organization` },
+          featureList: FEATURES.map((f) => f.title),
+          offers: {
+            "@type": "Offer",
+            name: "Starter",
+            price: "8.99",
+            priceCurrency: "USD",
+            description: "Starter plan, billed monthly through Shopify after a 10-day free trial.",
+          },
+        },
+        {
+          "@type": "FAQPage",
+          mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        },
+      ],
+    },
   },
 ];
 
@@ -273,6 +325,22 @@ const PLANS = [
 
 const FAQ = [
   {
+    q: "What is MaxFlow?",
+    a: "MaxFlow is a Shopify app that automates order operations on WhatsApp. It confirms Cash on Delivery orders, tags them in Shopify, keeps customers updated until delivery and recovers abandoned carts, all from your store's own WhatsApp number.",
+  },
+  {
+    q: "How does WhatsApp COD confirmation work?",
+    a: "When a Cash on Delivery order arrives, MaxFlow sends the customer a WhatsApp message with the order details. They reply 1 to confirm or 2 to cancel, and the order is tagged confirmed or cancelled in Shopify. If there's no answer, MaxFlow sends a reminder, then marks the order as no reply.",
+  },
+  {
+    q: "How much does MaxFlow cost?",
+    a: "The Starter plan is $8.99 a month after a 10-day free trial, billed through your Shopify invoice. Order messages are unlimited, with no per-message fees. Cancel anytime by uninstalling the app.",
+  },
+  {
+    q: "Which couriers does MaxFlow work with?",
+    a: "Any courier whose Shopify app, or a tracking app, updates the delivery status on the order: over 1,000 couriers worldwide. For some couriers whose app doesn't, MaxFlow can check the parcel's status directly.",
+  },
+  {
     q: "Do I need a WhatsApp Business API account?",
     a: "No. MaxFlow works with your store's existing WhatsApp or WhatsApp Business number. You link it by scanning a QR code, and messages go out from your own number.",
   },
@@ -464,7 +532,8 @@ export default function Landing() {
 
         {/* How it works: a plain numbered list */}
         <section id="how" className={styles.section}>
-          <h2 className={styles.h2}>Up and running in about five minutes</h2>
+          <h2 className={styles.h2}>How WhatsApp COD confirmation works</h2>
+          <p className={styles.lead}>Up and running in about five minutes.</p>
           <ol className={styles.steps}>
             {STEPS.map((s, i) => (
               <li key={s.title}>
@@ -612,7 +681,7 @@ export default function Landing() {
         {/* FAQ */}
         <section id="faq" className={`${styles.section} ${styles.faqWrap}`}>
           <div>
-            <h2 className={styles.h2}>Questions stores ask us</h2>
+            <h2 className={styles.h2}>Frequently asked questions</h2>
             <p className={styles.muted}>
               Something else on your mind? Email <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and a person
               will reply.

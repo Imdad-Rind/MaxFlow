@@ -1,0 +1,10 @@
+# Search engines and AI answer engines may read the public pages (home, privacy, terms).
+# The app itself only opens inside the Shopify admin.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+Disallow: /app
+Disallow: /auth
+Disallow: /webhooks
+
+Sitemap: https://maxfloww.cloud/sitemap.xml

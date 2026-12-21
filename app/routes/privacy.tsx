@@ -7,7 +7,10 @@ export const meta: MetaFunction = () => [
   { title: "Privacy policy · MaxFlow" },
   { name: "description", content: "What MaxFlow stores, why, who processes it and when it's deleted." },
 ];
-export const links: LinksFunction = () => [{ rel: "icon", href: "/logo.svg", type: "image/svg+xml" }];
+export const links: LinksFunction = () => [
+  { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+  { rel: "canonical", href: "https://maxfloww.cloud/privacy" },
+];
 
 const UPDATED = "December 20, 2026";
 const CONTACT = "hello@maxfloww.cloud";

@@ -7,7 +7,10 @@ export const meta: MetaFunction = () => [
   { title: "Terms and conditions · MaxFlow" },
   { name: "description", content: "The terms for using MaxFlow, the WhatsApp automation app for Shopify stores." },
 ];
-export const links: LinksFunction = () => [{ rel: "icon", href: "/logo.svg", type: "image/svg+xml" }];
+export const links: LinksFunction = () => [
+  { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
+  { rel: "canonical", href: "https://maxfloww.cloud/terms" },
+];
 
 const UPDATED = "December 18, 2026";
 const CONTACT = "hello@maxfloww.cloud";
