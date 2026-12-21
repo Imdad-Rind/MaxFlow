@@ -211,6 +211,90 @@ const STEPS = [
   { title: "Pack what's confirmed", text: "Orders are tagged in Shopify, so your team only packs the ones that will arrive." },
 ];
 
+// A made-up QR code for the "Scan the QR code" screen: the three corner squares plus a fixed scatter. Not scannable.
+const QR = Array.from({ length: 21 * 21 }, (_, i) => [i % 21, Math.floor(i / 21)]).filter(([x, y]) => {
+  const corner = (cx: number, cy: number) => {
+    const dx = x - cx, dy = y - cy;
+    if (dx < 0 || dy < 0 || dx > 6 || dy > 6) return null;
+    return Math.max(Math.abs(dx - 3), Math.abs(dy - 3)) !== 2; // ring, gap, centre block
+  };
+  const c = corner(0, 0) ?? corner(14, 0) ?? corner(0, 14);
+  if (c !== null) return c;
+  if (x === 7 || y === 7 || (x === 13 && y < 8) || (y === 13 && x < 8)) return false;
+  return (x * 7 + y * 13 + x * y) % 5 < 2;
+});
+
+// One example screen per "How it works" step, drawn like the hero phone and the dashboard. Decorative: the step's
+// own text says the same thing.
+function StepScreen({ step }: { step: number }) {
+  if (step === 0)
+    return (
+      <div className={styles.shot} aria-hidden="true">
+        <div className={styles.shotBar}>
+          <span />
+          <span />
+          <span />
+          <small>Shopify admin › Apps</small>
+        </div>
+        <div className={styles.installCard}>
+          <img src="/logo.svg" alt="" width={40} height={40} />
+          <div>
+            <strong>MaxFlow: Automate &amp; Track</strong>
+            <small>WhatsApp COD confirmation and order updates</small>
+          </div>
+        </div>
+        <span className={styles.shotBtn}>Install</span>
+      </div>
+    );
+  if (step === 1)
+    return (
+      <div className={`${styles.shot} ${styles.shotCenter}`} aria-hidden="true">
+        <svg className={styles.qr} viewBox="0 0 21 21" shapeRendering="crispEdges">
+          {QR.map(([x, y]) => (
+            <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />
+          ))}
+        </svg>
+        <small>WhatsApp › Linked devices › Link a device</small>
+      </div>
+    );
+  if (step === 2)
+    return (
+      <div className={`${styles.shot} ${styles.chat}`} aria-hidden="true">
+        <p className={styles.bubbleIn}>
+          Order #1042 ($45.00): reply <b>1</b> to confirm, <b>2</b> to cancel.
+          <span className={styles.meta}>2:14 pm</span>
+        </p>
+        <p className={styles.bubbleOut}>
+          1
+          <span className={styles.meta}>
+            2:15 pm <WaIcon name="read" />
+          </span>
+        </p>
+      </div>
+    );
+  return (
+    <div className={styles.shot} aria-hidden="true">
+      <div className={styles.shotBar}>
+        <span />
+        <span />
+        <span />
+        <small>Shopify admin › Orders</small>
+      </div>
+      {[
+        ["#1042", "Ayesha", "MaxFlow confirmed", styles.ok],
+        ["#1041", "Daniel", "Awaiting reply", styles.wait],
+        ["#1039", "Omar", "MaxFlow cancelled", styles.no],
+      ].map(([order, name, tag, cls]) => (
+        <div key={order} className={styles.orderLine}>
+          <span>{order}</span>
+          <span>{name}</span>
+          <span className={`${styles.pill} ${cls}`}>{tag}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const FEATURES = [
   {
     icon: "circleCheck",
@@ -537,6 +621,7 @@ export default function Landing() {
           <ol className={styles.steps}>
             {STEPS.map((s, i) => (
               <li key={s.title}>
+                <StepScreen step={i} />
                 <span className={styles.stepNo} aria-hidden="true">
                   {i + 1}
                 </span>
