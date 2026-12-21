@@ -28,7 +28,7 @@ About 6 minutes. Recorded on the development store `shuhaz-test` with the public
 | 4:15–4:40 | Admin | Orders → open the order: the tag **MaxFlow confirmed**. | "In Shopify the order is tagged MaxFlow confirmed, so the team packs only confirmed orders. Replying 2 would tag it MaxFlow cancelled." |
 | 4:40–5:20 | Admin + **PHONE** | Fulfil the order: any courier name and a tracking number. Show the shipped message with the tracking details arriving on the customer phone. | "When the order is fulfilled, the customer gets the shipped message with the courier and tracking number." |
 | 5:20–5:50 | Admin | MaxFlow → **Logs**: **Messages** with their status (sent, delivered, read), then **Parcels** with the order. Briefly open **Couriers**. | "Logs show every message and its status, and every parcel. Couriers lets merchants connect supported couriers for live delivery updates." |
-| 5:50–6:10 | Admin | Back to **Home**: **This month** and **COD orders** with the new order counted. | "Home sums up the month: orders confirmed, cancelled and waiting." |
+| 5:50–6:10 | Admin | Back to **Home**: **This month** (messages sent, delivered or read, awaiting a COD reply, cart messages, carts recovered), then **COD orders** with the new order and its status. | "Home sums up the month's messages and recovered carts, and lists each COD order with its confirmation status." |
 | 6:10–6:20 | Admin | End on Home. | "That's MaxFlow: COD confirmation and order updates on WhatsApp, from the store's own number." |
 
 ## After recording
