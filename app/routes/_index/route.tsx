@@ -217,7 +217,7 @@ const DASHBOARD = [
 ];
 
 // The three plans. Starter is live; Premium and Advance are planned (spec section 16) and shown as coming soon, so
-// merchants know what's next. Keep in step with /terms and the billing setup in app/shopify.server.ts.
+// merchants know what's next. Keep in step with /terms and the Starter plan in Shopify's managed pricing (Partner Dashboard).
 const PLANS = [
   {
     name: "Starter",

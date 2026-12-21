@@ -2,12 +2,10 @@ import "@shopify/shopify-app-react-router/adapters/node";
 import {
   ApiVersion,
   AppDistribution,
-  BillingInterval,
   shopifyApp,
 } from "@shopify/shopify-app-react-router/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
-import { STARTER } from "./cod";
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY,
@@ -18,10 +16,7 @@ const shopify = shopifyApp({
   authPathPrefix: "/auth",
   sessionStorage: new PrismaSessionStorage(prisma),
   distribution: AppDistribution.AppStore,
-  // All plans are paid. Starter: $8.99 every 30 days, after a 10-day free trial.
-  billing: {
-    [STARTER.name]: { trialDays: 10, lineItems: [{ amount: 8.99, currencyCode: "USD", interval: BillingInterval.Every30Days }] },
-  },
+  // Plans and prices live in Shopify's managed pricing (Partner Dashboard): Starter, $8.99 a month, 10-day free trial.
   future: {
     expiringOfflineAccessTokens: true,
   },

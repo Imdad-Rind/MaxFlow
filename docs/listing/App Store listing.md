@@ -9,7 +9,7 @@
 - Live pages: https://maxfloww.cloud, https://maxfloww.cloud/privacy, https://maxfloww.cloud/terms. Neither names our hosting or email providers.
 - App icon (`app-icon-1200.png`), the texts below, the FAQ and the reviewer test steps.
 - In the app: Home (setup checklist, monthly savings), Notifications (on/off, editable texts, sending speed), Couriers, Logs, Settings, WhatsApp support button, disconnect alert emails.
-- Billing: Starter, $8.99 every 30 days, 10-day free trial (Billing API).
+- Billing: Starter, $8.99 every 30 days, 10-day free trial, in Shopify's managed pricing; development stores free.
 
 - Public app "MaxFlow: Automate & Track" created, config deployed, protected customer data form saved. It runs as its own instance at https://app.maxfloww.cloud; wearfits stays on the old custom app at maxfloww.cloud.
 - Self review against the App Store requirements (Dec 21, 2026), code side: session tokens, no cookies or local storage (1.1.1); Billing API with re-request on decline and reinstall (1.2); neutral native review request (1.3.1); App Bridge from the CDN, GraphQL only (2.2.3, 2.2.4); managed install, no shop-domain form (2.3); expiring offline tokens (3.1.2); every scope used (3.2: orders cancel and tags, customer WhatsApp consent, fulfillment events, product lookup); uninstall and the three privacy webhooks; app name matches (4.1.1); listing texts without prices, statistics or reviews (4.2, 4.3).

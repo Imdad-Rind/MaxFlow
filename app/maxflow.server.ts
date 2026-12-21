@@ -155,21 +155,26 @@ async function shopifyAdmin(shop: string) {
   return (await unauthenticated.admin(shop)).admin;
 }
 
-// Billing gate for every app page and action: without an active Starter subscription, Shopify's approval page opens.
-// Development stores (and BILLING_TEST=true) get test charges, which Shopify never bills.
-// SKIP_BILLING=true: our own custom-distribution app, which can't use the Billing API. Never set it on the public app.
+// Billing gate for every app page and action. The public app uses Shopify's managed pricing: Shopify shows the plans,
+// runs the trial and charges, so without an active subscription MaxFlow opens Shopify's plan page. Development stores
+// are free (the plan is set "free for partners and developers"). SKIP_BILLING=true: our own custom-distribution app,
+// which can't bill through Shopify. Never set it on the public app.
 // The store's row, created on first open. App pages load in parallel, so a racing request may create it first.
 type Admin = Awaited<ReturnType<typeof authenticate.admin>>["admin"];
 
 // The store's name, time zone, currency and country, as Shopify has them now.
 type StoreDetails = { storeName?: string; timezone?: string; currency?: string; country?: string };
-async function storeDetails(admin: Admin): Promise<{ details: StoreDetails; partnerDevelopment: boolean }> {
+async function storeDetails(admin: Admin): Promise<{ details: StoreDetails; partnerDevelopment: boolean; appHandle?: string }> {
   const res = await admin.graphql(`#graphql
-    query maxflowShop { shop { name ianaTimezone currencyCode shopAddress { countryCodeV2 } plan { partnerDevelopment } } }`);
-  const shop = (await res.json()).data?.shop;
+    query maxflowShop {
+      shop { name ianaTimezone currencyCode shopAddress { countryCodeV2 } plan { partnerDevelopment } }
+      currentAppInstallation { app { handle } }
+    }`);
+  const data = (await res.json()).data;
+  const shop = data?.shop;
   if (!shop) return { details: {}, partnerDevelopment: false };
   const details = { storeName: shop.name, timezone: shop.ianaTimezone, currency: shop.currencyCode, country: shop.shopAddress?.countryCodeV2 ?? "PK" };
-  return { details, partnerDevelopment: !!shop.plan?.partnerDevelopment };
+  return { details, partnerDevelopment: !!shop.plan?.partnerDevelopment, appHandle: data?.currentAppInstallation?.app?.handle };
 }
 
 export async function shopRow({ admin, session }: Awaited<ReturnType<typeof authenticate.admin>>) {
@@ -185,18 +190,17 @@ export async function shopRow({ admin, session }: Awaited<ReturnType<typeof auth
 export async function requirePlan(request: Request) {
   const ctx = await authenticate.admin(request);
   await shopRow(ctx);
-  const { details, partnerDevelopment } = await storeDetails(ctx.admin);
+  const { details, partnerDevelopment, appHandle } = await storeDetails(ctx.admin);
   await db.shop.updateMany({ where: { shop: ctx.session.shop }, data: details });
   if (process.env.SKIP_BILLING === "true") {
     await db.shop.updateMany({ where: { shop: ctx.session.shop }, data: { plan: STARTER.name } });
     return ctx;
   }
-  const isTest = process.env.BILLING_TEST === "true" || partnerDevelopment;
-  const { appSubscriptions } = await ctx.billing.require({
-    plans: [STARTER.name],
-    isTest,
-    onFailure: () => ctx.billing.request({ plan: STARTER.name, isTest }),
-  });
+  const { hasActivePayment, appSubscriptions } = await ctx.billing.check();
+  if (!hasActivePayment && !partnerDevelopment) {
+    const store = ctx.session.shop.replace(".myshopify.com", "");
+    throw ctx.redirect(`https://admin.shopify.com/store/${store}/charges/${appHandle}/pricing_plans`, { target: "_top" });
+  }
   await db.shop.updateMany({ where: { shop: ctx.session.shop }, data: { plan: appSubscriptions[0]?.name ?? STARTER.name } });
   return ctx;
 }

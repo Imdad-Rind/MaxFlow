@@ -2,7 +2,7 @@ import type { LinksFunction, MetaFunction } from "react-router";
 import styles from "./_index/styles.module.css";
 
 // Terms and conditions (maxfloww.cloud/terms), linked from the landing page footer and the App Store listing.
-// Keep plan names and prices in step with the landing page's PLANS and the billing setup in shopify.server.ts.
+// Keep plan names and prices in step with the landing page's PLANS and the Starter plan in Shopify's managed pricing (Partner Dashboard).
 export const meta: MetaFunction = () => [
   { title: "Terms and conditions · MaxFlow" },
   { name: "description", content: "The terms for using MaxFlow, the WhatsApp automation app for Shopify stores." },
