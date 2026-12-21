@@ -1,6 +1,6 @@
 # MaxFlow App Store listing (draft)
 
-*Updated Dec 18, 2026. Paste into the listing form in the Partner Dashboard. The form shows each field's length limit; shorten there if it complains. Positioning and pricing come from `../Growth and pricing plan.md`; the launch steps are in `../Launch checklist.md`.*
+*Updated Dec 21, 2026. Paste into the listing form in the Partner Dashboard. The form shows each field's length limit; shorten there if it complains. Positioning and pricing come from `../Growth and pricing plan.md`; the launch steps are in `../Launch checklist.md`.*
 
 ## Where we are (continue from here)
 
@@ -11,14 +11,18 @@
 - In the app: Home (setup checklist, monthly savings), Notifications (on/off, editable texts, sending speed), Couriers, Logs, Settings, WhatsApp support button, disconnect alert emails.
 - Billing: Starter, $8.99 every 30 days, 10-day free trial (Billing API).
 
-**Still to do, in order**
-1. Take the 6 screenshots and record the 2-minute demo video (lists below).
-2. Create the public app in the Partner Dashboard (public distribution; this can't be changed later), and link its config with `shopify app config link`.
-3. Request protected customer data access for it (answers below).
-4. Switch the server to the public app: its `SHOPIFY_API_KEY` and `SHOPIFY_API_SECRET`, remove `SKIP_BILLING`, deploy, and `shopify app deploy` the public app's config. Then reinstall MaxFlow on wearfits from the App Store.
-5. Run the reviewer test steps yourself on a development store.
-6. Settle the Evolution API commercial licence (see the launch checklist).
-7. Fill in the listing with this file and submit for review.
+- Public app "MaxFlow: Automate & Track" created, config deployed, protected customer data form saved. It runs as its own instance at https://app.maxfloww.cloud; wearfits stays on the old custom app at maxfloww.cloud.
+- Self review against the App Store requirements (Dec 21, 2026), code side: session tokens, no cookies or local storage (1.1.1); Billing API with re-request on decline and reinstall (1.2); neutral native review request (1.3.1); App Bridge from the CDN, GraphQL only (2.2.3, 2.2.4); managed install, no shop-domain form (2.3); expiring offline tokens (3.1.2); every scope used (3.2: orders cancel and tags, customer WhatsApp consent, fulfillment events, product lookup); uninstall and the three privacy webhooks; app name matches (4.1.1); listing texts without prices, statistics or reviews (4.2, 4.3).
+
+**Still to do before Submit**
+1. Install the public app on a development store and click through it, so the Dev Dashboard's embedded app checks pass, then run the reviewer test steps below (2.1.1).
+2. Dev Dashboard → the app → Settings: turn on the IP allowlist for the Admin API with the server's address, 13.228.75.28 (3.1.3).
+3. Partner Dashboard → Settings: add an emergency developer contact (4.5.6).
+4. Integrations: list only couriers tested live (PostEx so far), or test TCS, Leopards, M&P and Trax first (2.1.4).
+5. Screenshots, feature image and the 3–8 minute screencast on unlisted YouTube, in English (4.4.4, 4.4.5, 4.5.3).
+6. Encrypted disk for data protection questions 9 and 10; Cloudflare SSL "Full (strict)".
+7. Settle the Evolution API commercial licence (see the launch checklist).
+8. Fill in the listing with this file and submit for review.
 
 **Website vs listing:** the website shows Premium and Advance as "coming soon". The App Store listing describes only what's live today (Starter): Shopify reviews the listing against the app, so add Premium and Advance to the listing, pricing and screenshots only once they work and can be billed. Never use Meta's or WhatsApp's logos, or "official partner", until MaxFlow is an approved Meta Tech Provider.
 
